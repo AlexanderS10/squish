@@ -1,0 +1,26 @@
+{
+  "queries_checked": 6980,
+  "identical_support": 6769,
+  "identical_support_rate": 0.9697707736389685,
+  "support_symmetric_difference_total": 217,
+  "max_weight_among_support_differences": 0.004510229919105768,
+  "max_abs_weight_diff": 0.00818413496017456,
+  "max_rel_weight_diff": 176.60448167476528,
+  "worst": [
+    "1101347",
+    11884,
+    0.05572985112667084,
+    0.0639139860868454
+  ],
+  "dropped_nonzero_not_in_corpus_vocab": 0,
+  "truncated": 0,
+  "cosine_min": 0.9999977678294829,
+  "cosine_mean": 0.9999997075159465,
+  "gate": {
+    "min_cosine": 0.9999,
+    "min_support_rate": 0.9,
+    "max_diff_weight": 0.01,
+    "passed": true,
+    "failures": []
+  }
+}

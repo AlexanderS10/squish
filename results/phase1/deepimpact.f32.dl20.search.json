@@ -1,0 +1,19 @@
+{
+  "run_name": "deepimpact.f32.dl20",
+  "index": "indexes/deepimpact.f32.rinv",
+  "queries": "data/deepimpact/queries/dl20.deepimpact.tsv",
+  "format": "pretokenized",
+  "k": 1000,
+  "threads": 12,
+  "peak_rss_bytes": 5750927360,
+  "query_terms_total": 832,
+  "query_terms_unknown": 0,
+  "num_queries": 200,
+  "empty_queries": 0,
+  "total_postings_visited": 776841692,
+  "mean_postings_visited": 3884208.46,
+  "wall_seconds": 1.893964915,
+  "mean_query_micros": 97406.765,
+  "median_query_micros": 101863.0,
+  "p99_query_micros": 165604.0
+}

@@ -1,0 +1,19 @@
+{
+  "run_name": "bm25-k1_0.9-b_0.4.dl20",
+  "index": "indexes/bm25-k1_0.9-b_0.4.f32.rinv",
+  "queries": "data/trec-dl/msmarco-test2020-queries.tsv.gz",
+  "format": "text",
+  "k": 1000,
+  "threads": 12,
+  "peak_rss_bytes": 2644779008,
+  "query_terms_total": 913,
+  "query_terms_unknown": 0,
+  "num_queries": 200,
+  "empty_queries": 0,
+  "total_postings_visited": 217109928,
+  "mean_postings_visited": 1085549.64,
+  "wall_seconds": 1.523382834,
+  "mean_query_micros": 74144.295,
+  "median_query_micros": 66495.0,
+  "p99_query_micros": 161751.0
+}

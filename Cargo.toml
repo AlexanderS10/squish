@@ -1,0 +1,47 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/common",
+    "crates/ingest",
+    "crates/index",
+    "crates/query",
+    "crates/profiler",
+    "crates/cli",
+]
+# NOTE: no `default-members`: `cargo test` / `cargo clippy` / `cargo build` at the root
+# cover every crate (the spec's acceptance commands are workspace-wide).
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+anyhow = "1"
+bytemuck = "1"
+clap = { version = "4", features = ["derive"] }
+flate2 = "1"
+libc = "0.2"
+memmap2 = "0.9"
+rayon = "1"
+rust-stemmers = "1"
+rustc-hash = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Internal crates
+common = { path = "crates/common" }
+ingest = { path = "crates/ingest" }
+index = { path = "crates/index" }
+query = { path = "crates/query" }
+profiler = { path = "crates/profiler" }
+
+[workspace.lints.clippy]
+all = "warn"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+debug = "line-tables-only"

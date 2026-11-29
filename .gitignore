@@ -1,0 +1,27 @@
+# Build output
+target/
+
+# Datasets, built indexes, and large artifacts (never commit)
+data/
+indexes/
+artifacts/
+*.tar
+*.gz
+*.bin
+*.npy
+*.h5
+
+# Raw run dumps (summaries in results/ are tracked)
+runs/
+*.run
+
+# Python / OS noise
+__pycache__/
+.venv/
+.venv-encode/
+.DS_Store
+logs/
+
+# Secrets
+.env
+.env.*

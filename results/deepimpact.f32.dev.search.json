@@ -1,0 +1,19 @@
+{
+  "run_name": "deepimpact.f32.dev",
+  "index": "indexes/deepimpact.f32.rinv",
+  "queries": "data/deepimpact/topics.msmarco-passage.dev-subset.deepimpact.tsv.gz",
+  "format": "pretokenized",
+  "k": 1000,
+  "threads": 12,
+  "peak_rss_bytes": 5793607680,
+  "query_terms_total": 29172,
+  "query_terms_unknown": 28,
+  "num_queries": 6980,
+  "empty_queries": 0,
+  "total_postings_visited": 27747917354,
+  "mean_postings_visited": 3975346.3257879657,
+  "wall_seconds": 54.584642051,
+  "mean_query_micros": 91418.82550143267,
+  "median_query_micros": 97775.0,
+  "p99_query_micros": 150798.0
+}

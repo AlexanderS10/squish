@@ -1,0 +1,19 @@
+{
+  "run_name": "bm25-k1_0.82-b_0.68.dev",
+  "index": "indexes/bm25-k1_0.82-b_0.68.f32.rinv",
+  "queries": "data/msmarco/queries.dev.small.tsv",
+  "format": "text",
+  "k": 1000,
+  "threads": 12,
+  "peak_rss_bytes": 2688561152,
+  "query_terms_total": 31235,
+  "query_terms_unknown": 29,
+  "num_queries": 6980,
+  "empty_queries": 0,
+  "total_postings_visited": 7327579044,
+  "mean_postings_visited": 1049796.4246418339,
+  "wall_seconds": 43.748335261,
+  "mean_query_micros": 71845.95415472779,
+  "median_query_micros": 66266.0,
+  "p99_query_micros": 152449.0
+}

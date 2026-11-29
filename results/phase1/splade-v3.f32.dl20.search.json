@@ -1,0 +1,19 @@
+{
+  "run_name": "splade-v3.f32.dl20",
+  "index": "indexes/splade-v3.f32.rinv",
+  "queries": "data/splade-v3/encoded/dl20.bin",
+  "format": "splade-bin",
+  "k": 1000,
+  "threads": 12,
+  "peak_rss_bytes": 11078709248,
+  "query_terms_total": 4889,
+  "query_terms_unknown": 0,
+  "num_queries": 200,
+  "empty_queries": 0,
+  "total_postings_visited": 2085749157,
+  "mean_postings_visited": 10428745.785,
+  "wall_seconds": 6.393060606,
+  "mean_query_micros": 365344.705,
+  "median_query_micros": 350549.0,
+  "p99_query_micros": 612244.0
+}

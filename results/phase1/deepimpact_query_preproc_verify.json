@@ -1,0 +1,8 @@
+{
+  "reference": "data/deepimpact/topics.msmarco-passage.dev-subset.deepimpact.tsv.gz",
+  "queries_in_reference": 6980,
+  "checked": 6980,
+  "identical_term_sets": 6980,
+  "rate": 1.0,
+  "mismatches": []
+}

@@ -1,0 +1,397 @@
+{
+  "floor": {
+    "absolute": [
+      {
+        "count": 0,
+        "frac_mass": 0.0,
+        "frac_postings": 0.0,
+        "tau": null,
+        "threshold": 1e-7
+      },
+      {
+        "count": 0,
+        "frac_mass": 0.0,
+        "frac_postings": 0.0,
+        "tau": null,
+        "threshold": 1e-6
+      },
+      {
+        "count": 0,
+        "frac_mass": 0.0,
+        "frac_postings": 0.0,
+        "tau": null,
+        "threshold": 0.00001
+      },
+      {
+        "count": 0,
+        "frac_mass": 0.0,
+        "frac_postings": 0.0,
+        "tau": null,
+        "threshold": 0.0001
+      },
+      {
+        "count": 0,
+        "frac_mass": 0.0,
+        "frac_postings": 0.0,
+        "tau": null,
+        "threshold": 0.001
+      },
+      {
+        "count": 0,
+        "frac_mass": 0.0,
+        "frac_postings": 0.0,
+        "tau": null,
+        "threshold": 0.01
+      },
+      {
+        "count": 0,
+        "frac_mass": 0.0,
+        "frac_postings": 0.0,
+        "tau": null,
+        "threshold": 0.05
+      },
+      {
+        "count": 0,
+        "frac_mass": 0.0,
+        "frac_postings": 0.0,
+        "tau": null,
+        "threshold": 0.1
+      },
+      {
+        "count": 0,
+        "frac_mass": 0.0,
+        "frac_postings": 0.0,
+        "tau": null,
+        "threshold": 0.25
+      },
+      {
+        "count": 0,
+        "frac_mass": 0.0,
+        "frac_postings": 0.0,
+        "tau": null,
+        "threshold": 0.5
+      },
+      {
+        "count": 742065,
+        "frac_mass": 0.00002092923415090905,
+        "frac_postings": 0.0011808562339993872,
+        "tau": null,
+        "threshold": 1.0
+      }
+    ],
+    "count_equal_min": 742065,
+    "lowest": [
+      {
+        "frac_mass": 0.0006649038297919885,
+        "frac_postings": 0.01,
+        "max_weight": 6.0,
+        "postings": 6284127
+      },
+      {
+        "frac_mass": 0.021426795573209506,
+        "frac_postings": 0.1,
+        "max_weight": 18.0,
+        "postings": 62841266
+      },
+      {
+        "frac_mass": 0.25925613734105796,
+        "frac_postings": 0.5,
+        "max_weight": 47.0,
+        "postings": 314206327
+      }
+    ],
+    "relative": [
+      {
+        "count": 0,
+        "frac_mass": 0.0,
+        "frac_postings": 0.0,
+        "tau": 0.0001,
+        "threshold": 0.0256
+      },
+      {
+        "count": 0,
+        "frac_mass": 0.0,
+        "frac_postings": 0.0,
+        "tau": 0.001,
+        "threshold": 0.256
+      },
+      {
+        "count": 1588637,
+        "frac_mass": 0.00006868274257295665,
+        "frac_postings": 0.0025280156118562182,
+        "tau": 0.01,
+        "threshold": 2.56
+      },
+      {
+        "count": 5374215,
+        "frac_mass": 0.0005109246395211474,
+        "frac_postings": 0.008552047712266468,
+        "tau": 0.02,
+        "threshold": 5.12
+      },
+      {
+        "count": 29771465,
+        "frac_mass": 0.007116599811578601,
+        "frac_postings": 0.047375661216395554,
+        "tau": 0.05,
+        "threshold": 12.8
+      },
+      {
+        "count": 116856147,
+        "frac_mass": 0.05459353618793306,
+        "frac_postings": 0.18595447793131167,
+        "tau": 0.1,
+        "threshold": 25.6
+      },
+      {
+        "count": 347818552,
+        "frac_mass": 0.30610790044539016,
+        "frac_postings": 0.5534875050431431,
+        "tau": 0.2,
+        "threshold": 51.2
+      }
+    ]
+  },
+  "histograms": {
+    "lin_bins": 256,
+    "lin_convention": "(lo, hi]",
+    "lin_csv": "hist_lin.csv",
+    "log_bins": 200,
+    "log_convention": "[lo, hi), last bin [lo, hi]",
+    "log_csv": "hist_log.csv",
+    "values_csv": "values.csv"
+  },
+  "model": "deepimpact",
+  "num_docs": 8841823,
+  "num_terms": 3514099,
+  "per_doc": {
+    "docs_without_postings": 0,
+    "max_weight": {
+      "count": 8841823,
+      "max": 256.0,
+      "mean": 178.89491997295127,
+      "min": 70.0,
+      "percentiles": [
+        {
+          "p": 0.1,
+          "value": 99.0
+        },
+        {
+          "p": 1.0,
+          "value": 113.0
+        },
+        {
+          "p": 5.0,
+          "value": 128.0
+        },
+        {
+          "p": 10.0,
+          "value": 137.0
+        },
+        {
+          "p": 25.0,
+          "value": 154.0
+        },
+        {
+          "p": 50.0,
+          "value": 176.0
+        },
+        {
+          "p": 75.0,
+          "value": 202.0
+        },
+        {
+          "p": 90.0,
+          "value": 226.0
+        },
+        {
+          "p": 95.0,
+          "value": 238.0
+        },
+        {
+          "p": 99.0,
+          "value": 250.0
+        },
+        {
+          "p": 99.9,
+          "value": 254.0
+        },
+        {
+          "p": 99.99,
+          "value": 255.0
+        },
+        {
+          "p": 100.0,
+          "value": 256.0
+        }
+      ]
+    },
+    "num_docs": 8841823,
+    "postings": {
+      "count": 8841823,
+      "max": 157.0,
+      "mean": 71.07274755443532,
+      "min": 1.0,
+      "percentiles": [
+        {
+          "p": 0.1,
+          "value": 24.0
+        },
+        {
+          "p": 1.0,
+          "value": 33.0
+        },
+        {
+          "p": 5.0,
+          "value": 44.0
+        },
+        {
+          "p": 10.0,
+          "value": 50.0
+        },
+        {
+          "p": 25.0,
+          "value": 60.0
+        },
+        {
+          "p": 50.0,
+          "value": 71.0
+        },
+        {
+          "p": 75.0,
+          "value": 82.0
+        },
+        {
+          "p": 90.0,
+          "value": 93.0
+        },
+        {
+          "p": 95.0,
+          "value": 99.0
+        },
+        {
+          "p": 99.0,
+          "value": 109.0
+        },
+        {
+          "p": 99.9,
+          "value": 120.0
+        },
+        {
+          "p": 99.99,
+          "value": 129.0
+        },
+        {
+          "p": 100.0,
+          "value": 157.0
+        }
+      ]
+    }
+  },
+  "percentile_method": "nearest-rank",
+  "provenance": {
+    "cli_args": [
+      "target/release/lsr",
+      "profile",
+      "global",
+      "--index",
+      "indexes/deepimpact.f32.rinv",
+      "--model",
+      "deepimpact"
+    ],
+    "indexes": {
+      "deepimpact": {
+        "build_meta": {
+          "build_seconds": 63.986193068,
+          "model": "deepimpact",
+          "params": {},
+          "peak_rss_bytes": 17271386112,
+          "sources": [
+            "data/deepimpact/msmarco-passage-deepimpact"
+          ],
+          "stats": {
+            "avg_list_len": 178.8261099075467,
+            "avg_postings_per_doc": 71.07274755443532,
+            "dropped": {
+              "non_finite": 0,
+              "non_integral": 0,
+              "zero_or_negative": 4784814
+            },
+            "max_list_len": 8711539,
+            "nonempty_terms": 3514099,
+            "num_docs": 8841823,
+            "num_postings": 628412654,
+            "num_terms": 3514099,
+            "weight_max": 256.0,
+            "weight_mean": 56.42137812998272,
+            "weight_min": 1.0
+          }
+        },
+        "index_path": "indexes/deepimpact.f32.rinv"
+      }
+    }
+  },
+  "weights": {
+    "count": 628412654,
+    "distinct": 256,
+    "max": 256.0,
+    "mean": 56.42137812998272,
+    "min": 1.0,
+    "percentiles": [
+      {
+        "p": 0.1,
+        "value": 1.0
+      },
+      {
+        "p": 1.0,
+        "value": 6.0
+      },
+      {
+        "p": 5.0,
+        "value": 13.0
+      },
+      {
+        "p": 10.0,
+        "value": 18.0
+      },
+      {
+        "p": 25.0,
+        "value": 30.0
+      },
+      {
+        "p": 50.0,
+        "value": 47.0
+      },
+      {
+        "p": 75.0,
+        "value": 73.0
+      },
+      {
+        "p": 90.0,
+        "value": 106.0
+      },
+      {
+        "p": 95.0,
+        "value": 131.0
+      },
+      {
+        "p": 99.0,
+        "value": 189.0
+      },
+      {
+        "p": 99.9,
+        "value": 239.0
+      },
+      {
+        "p": 99.99,
+        "value": 251.0
+      },
+      {
+        "p": 100.0,
+        "value": 256.0
+      }
+    ],
+    "std": 37.63954790036121,
+    "sum": 35455907973.0
+  }
+}

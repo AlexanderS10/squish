@@ -1,0 +1,20 @@
+{
+  "run_a": "runs/splade-v3.f32.dev-reenc.trec",
+  "run_b": "runs/splade-v3.f32.dev.trec",
+  "overlap": [
+    {
+      "k": 10,
+      "queries": 6980,
+      "mean": 0.9996275071633237,
+      "min": 0.9,
+      "identical_queries": 6954
+    },
+    {
+      "k": 1000,
+      "queries": 6980,
+      "mean": 0.9995081661891118,
+      "min": 0.995,
+      "identical_queries": 3996
+    }
+  ]
+}

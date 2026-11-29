@@ -1,0 +1,725 @@
+{
+  "df_strata_csv": "df_strata.csv",
+  "maxscore_csv": "maxscore.csv",
+  "model": "deepimpact",
+  "nonempty_terms": 3514099,
+  "num_docs": 8841823,
+  "num_postings": 628412654,
+  "num_terms": 3514099,
+  "percentile_method": "nearest-rank",
+  "provenance": {
+    "cli_args": [
+      "target/release/lsr",
+      "profile",
+      "terms",
+      "--index",
+      "indexes/deepimpact.f32.rinv",
+      "--model",
+      "deepimpact",
+      "--format",
+      "pretokenized",
+      "--queries",
+      "data/deepimpact/topics.msmarco-passage.dev-subset.deepimpact.tsv.gz",
+      "--run",
+      "runs/deepimpact.f32.dev.trec"
+    ],
+    "indexes": {
+      "deepimpact": {
+        "build_meta": {
+          "build_seconds": 63.986193068,
+          "model": "deepimpact",
+          "params": {},
+          "peak_rss_bytes": 17271386112,
+          "sources": [
+            "data/deepimpact/msmarco-passage-deepimpact"
+          ],
+          "stats": {
+            "avg_list_len": 178.8261099075467,
+            "avg_postings_per_doc": 71.07274755443532,
+            "dropped": {
+              "non_finite": 0,
+              "non_integral": 0,
+              "zero_or_negative": 4784814
+            },
+            "max_list_len": 8711539,
+            "nonempty_terms": 3514099,
+            "num_docs": 8841823,
+            "num_postings": 628412654,
+            "num_terms": 3514099,
+            "weight_max": 256.0,
+            "weight_mean": 56.42137812998272,
+            "weight_min": 1.0
+          }
+        },
+        "index_path": "indexes/deepimpact.f32.rinv"
+      }
+    }
+  },
+  "queries": {
+    "distinct_terms_with_postings": 9268,
+    "empty_queries": 0,
+    "format": "pretokenized",
+    "num_queries": 6980,
+    "path": "data/deepimpact/topics.msmarco-passage.dev-subset.deepimpact.tsv.gz",
+    "term_occurrences_without_postings": 0,
+    "total_terms": 29172,
+    "unknown_terms": 28
+  },
+  "query_cost": {
+    "distinct_lists_touched": 9268,
+    "mean": 3975346.3257879657,
+    "min": 42,
+    "num_queries": 6980,
+    "percentiles": [
+      {
+        "p": 1.0,
+        "value": 22867.0
+      },
+      {
+        "p": 5.0,
+        "value": 174670.0
+      },
+      {
+        "p": 10.0,
+        "value": 377818.0
+      },
+      {
+        "p": 25.0,
+        "value": 1538388.0
+      },
+      {
+        "p": 50.0,
+        "value": 4670460.0
+      },
+      {
+        "p": 75.0,
+        "value": 5505384.0
+      },
+      {
+        "p": 90.0,
+        "value": 6597403.0
+      },
+      {
+        "p": 95.0,
+        "value": 7847588.0
+      },
+      {
+        "p": 99.0,
+        "value": 10320391.0
+      },
+      {
+        "p": 100.0,
+        "value": 18024964.0
+      }
+    ],
+    "top_lists": [
+      {
+        "cost": 26346009663,
+        "frac_lists": 0.01,
+        "lists": 93,
+        "share_of_cost": 0.9494770121622151,
+        "shortest_df_among_them": 441306
+      },
+      {
+        "cost": 27514776412,
+        "frac_lists": 0.1,
+        "lists": 927,
+        "share_of_cost": 0.9915978940319861,
+        "shortest_df_among_them": 67963
+      }
+    ],
+    "top_lists_tie_policy": "lists sorted by (df desc, qf desc); equal-df lists at the cut-off are taken in descending qf order, an upper bound on their cost share",
+    "total": 27747917354
+  },
+  "terms_csv": "artifacts/phase1/deepimpact/terms.csv",
+  "ub_tightness": {
+    "frac_nonessential_postings_s10": {
+      "count": 6980,
+      "max": 0.9999978504335998,
+      "mean": 0.8348851882030776,
+      "min": 0.0,
+      "percentiles": [
+        {
+          "p": 1.0,
+          "value": 0.0
+        },
+        {
+          "p": 5.0,
+          "value": 0.11610475020799493
+        },
+        {
+          "p": 10.0,
+          "value": 0.44019670306163994
+        },
+        {
+          "p": 25.0,
+          "value": 0.8027753355375588
+        },
+        {
+          "p": 50.0,
+          "value": 0.9620844513663458
+        },
+        {
+          "p": 75.0,
+          "value": 0.9939365855936435
+        },
+        {
+          "p": 90.0,
+          "value": 0.9996146278127376
+        },
+        {
+          "p": 95.0,
+          "value": 0.9999308519553791
+        },
+        {
+          "p": 99.0,
+          "value": 0.9999931214200485
+        },
+        {
+          "p": 100.0,
+          "value": 0.9999978504335998
+        }
+      ]
+    },
+    "frac_nonessential_postings_s1000": {
+      "count": 6970,
+      "max": 0.9997814364076656,
+      "mean": 0.619091992570006,
+      "min": 0.0,
+      "percentiles": [
+        {
+          "p": 1.0,
+          "value": 0.0
+        },
+        {
+          "p": 5.0,
+          "value": 0.0
+        },
+        {
+          "p": 10.0,
+          "value": 0.0
+        },
+        {
+          "p": 25.0,
+          "value": 0.23131605110646003
+        },
+        {
+          "p": 50.0,
+          "value": 0.7816198731495747
+        },
+        {
+          "p": 75.0,
+          "value": 0.9455825066592951
+        },
+        {
+          "p": 90.0,
+          "value": 0.9832015730917449
+        },
+        {
+          "p": 95.0,
+          "value": 0.9932410966601961
+        },
+        {
+          "p": 99.0,
+          "value": 0.9992207433481273
+        },
+        {
+          "p": 100.0,
+          "value": 0.9997814364076656
+        }
+      ]
+    },
+    "frac_nonessential_terms_s10": {
+      "count": 6980,
+      "max": 0.75,
+      "mean": 0.4282198136549708,
+      "min": 0.0,
+      "percentiles": [
+        {
+          "p": 1.0,
+          "value": 0.0
+        },
+        {
+          "p": 5.0,
+          "value": 0.25
+        },
+        {
+          "p": 10.0,
+          "value": 0.25
+        },
+        {
+          "p": 25.0,
+          "value": 0.3333333333333333
+        },
+        {
+          "p": 50.0,
+          "value": 0.4
+        },
+        {
+          "p": 75.0,
+          "value": 0.5
+        },
+        {
+          "p": 90.0,
+          "value": 0.6
+        },
+        {
+          "p": 95.0,
+          "value": 0.6666666666666666
+        },
+        {
+          "p": 99.0,
+          "value": 0.6666666666666666
+        },
+        {
+          "p": 100.0,
+          "value": 0.75
+        }
+      ]
+    },
+    "frac_nonessential_terms_s1000": {
+      "count": 6970,
+      "max": 0.6666666666666666,
+      "mean": 0.22349189289109808,
+      "min": 0.0,
+      "percentiles": [
+        {
+          "p": 1.0,
+          "value": 0.0
+        },
+        {
+          "p": 5.0,
+          "value": 0.0
+        },
+        {
+          "p": 10.0,
+          "value": 0.0
+        },
+        {
+          "p": 25.0,
+          "value": 0.16666666666666666
+        },
+        {
+          "p": 50.0,
+          "value": 0.25
+        },
+        {
+          "p": 75.0,
+          "value": 0.3333333333333333
+        },
+        {
+          "p": 90.0,
+          "value": 0.3333333333333333
+        },
+        {
+          "p": 95.0,
+          "value": 0.4
+        },
+        {
+          "p": 99.0,
+          "value": 0.5
+        },
+        {
+          "p": 100.0,
+          "value": 0.6666666666666666
+        }
+      ]
+    },
+    "frac_terms_below_s10": {
+      "count": 6980,
+      "max": 1.0,
+      "mean": 0.9615114613180513,
+      "min": 0.0,
+      "percentiles": [
+        {
+          "p": 1.0,
+          "value": 0.0
+        },
+        {
+          "p": 5.0,
+          "value": 0.5
+        },
+        {
+          "p": 10.0,
+          "value": 1.0
+        },
+        {
+          "p": 25.0,
+          "value": 1.0
+        },
+        {
+          "p": 50.0,
+          "value": 1.0
+        },
+        {
+          "p": 75.0,
+          "value": 1.0
+        },
+        {
+          "p": 90.0,
+          "value": 1.0
+        },
+        {
+          "p": 95.0,
+          "value": 1.0
+        },
+        {
+          "p": 99.0,
+          "value": 1.0
+        },
+        {
+          "p": 100.0,
+          "value": 1.0
+        }
+      ]
+    },
+    "nonessential_terms_s10": {
+      "count": 6980,
+      "max": 5.0,
+      "mean": 1.746704871060172,
+      "min": 0.0,
+      "percentiles": [
+        {
+          "p": 1.0,
+          "value": 0.0
+        },
+        {
+          "p": 5.0,
+          "value": 1.0
+        },
+        {
+          "p": 10.0,
+          "value": 1.0
+        },
+        {
+          "p": 25.0,
+          "value": 1.0
+        },
+        {
+          "p": 50.0,
+          "value": 2.0
+        },
+        {
+          "p": 75.0,
+          "value": 2.0
+        },
+        {
+          "p": 90.0,
+          "value": 3.0
+        },
+        {
+          "p": 95.0,
+          "value": 3.0
+        },
+        {
+          "p": 99.0,
+          "value": 3.0
+        },
+        {
+          "p": 100.0,
+          "value": 5.0
+        }
+      ]
+    },
+    "nonessential_terms_s1000": {
+      "count": 6970,
+      "max": 3.0,
+      "mean": 0.9559540889526542,
+      "min": 0.0,
+      "percentiles": [
+        {
+          "p": 1.0,
+          "value": 0.0
+        },
+        {
+          "p": 5.0,
+          "value": 0.0
+        },
+        {
+          "p": 10.0,
+          "value": 0.0
+        },
+        {
+          "p": 25.0,
+          "value": 1.0
+        },
+        {
+          "p": 50.0,
+          "value": 1.0
+        },
+        {
+          "p": 75.0,
+          "value": 1.0
+        },
+        {
+          "p": 90.0,
+          "value": 2.0
+        },
+        {
+          "p": 95.0,
+          "value": 2.0
+        },
+        {
+          "p": 99.0,
+          "value": 2.0
+        },
+        {
+          "p": 100.0,
+          "value": 3.0
+        }
+      ]
+    },
+    "num_queries": 6980,
+    "num_terms": {
+      "count": 6980,
+      "max": 16.0,
+      "mean": 4.1753581661891115,
+      "min": 1.0,
+      "percentiles": [
+        {
+          "p": 1.0,
+          "value": 2.0
+        },
+        {
+          "p": 5.0,
+          "value": 2.0
+        },
+        {
+          "p": 10.0,
+          "value": 2.0
+        },
+        {
+          "p": 25.0,
+          "value": 3.0
+        },
+        {
+          "p": 50.0,
+          "value": 4.0
+        },
+        {
+          "p": 75.0,
+          "value": 5.0
+        },
+        {
+          "p": 90.0,
+          "value": 6.0
+        },
+        {
+          "p": 95.0,
+          "value": 7.0
+        },
+        {
+          "p": 99.0,
+          "value": 9.0
+        },
+        {
+          "p": 100.0,
+          "value": 16.0
+        }
+      ]
+    },
+    "oracle_check": {
+      "identical": 64,
+      "k": 1000,
+      "max_abs_score_diff": 0.0,
+      "sampled_queries": 64
+    },
+    "queries_missing_from_run": 0,
+    "queries_with_fewer_than_1000_results": 10,
+    "queries_with_fewer_than_10_results": 0,
+    "run_path": "runs/deepimpact.f32.dev.trec",
+    "s1000_over_sum_ub": {
+      "count": 6970,
+      "max": 0.6482758620689655,
+      "mean": 0.2667454119251737,
+      "min": 0.07426376440460948,
+      "percentiles": [
+        {
+          "p": 1.0,
+          "value": 0.13993541442411195
+        },
+        {
+          "p": 5.0,
+          "value": 0.16507936507936508
+        },
+        {
+          "p": 10.0,
+          "value": 0.18553459119496854
+        },
+        {
+          "p": 25.0,
+          "value": 0.221875
+        },
+        {
+          "p": 50.0,
+          "value": 0.2604698672114402
+        },
+        {
+          "p": 75.0,
+          "value": 0.30596026490066225
+        },
+        {
+          "p": 90.0,
+          "value": 0.3531202435312024
+        },
+        {
+          "p": 95.0,
+          "value": 0.3836477987421384
+        },
+        {
+          "p": 99.0,
+          "value": 0.4662379421221865
+        },
+        {
+          "p": 100.0,
+          "value": 0.6482758620689655
+        }
+      ]
+    },
+    "s10_over_sum_ub": {
+      "count": 6980,
+      "max": 0.9322033898305084,
+      "mean": 0.48416366531074734,
+      "min": 0.15863453815261044,
+      "percentiles": [
+        {
+          "p": 1.0,
+          "value": 0.2536842105263158
+        },
+        {
+          "p": 5.0,
+          "value": 0.31275303643724695
+        },
+        {
+          "p": 10.0,
+          "value": 0.3425692695214106
+        },
+        {
+          "p": 25.0,
+          "value": 0.3984198645598194
+        },
+        {
+          "p": 50.0,
+          "value": 0.47
+        },
+        {
+          "p": 75.0,
+          "value": 0.550761421319797
+        },
+        {
+          "p": 90.0,
+          "value": 0.654054054054054
+        },
+        {
+          "p": 95.0,
+          "value": 0.7178217821782178
+        },
+        {
+          "p": 99.0,
+          "value": 0.8204334365325078
+        },
+        {
+          "p": 100.0,
+          "value": 0.9322033898305084
+        }
+      ]
+    },
+    "sum_ub": {
+      "count": 6980,
+      "max": 2945.0,
+      "mean": 776.3681948424069,
+      "min": 145.0,
+      "percentiles": [
+        {
+          "p": 1.0,
+          "value": 310.0
+        },
+        {
+          "p": 5.0,
+          "value": 355.0
+        },
+        {
+          "p": 10.0,
+          "value": 428.0
+        },
+        {
+          "p": 25.0,
+          "value": 566.0
+        },
+        {
+          "p": 50.0,
+          "value": 736.0
+        },
+        {
+          "p": 75.0,
+          "value": 939.0
+        },
+        {
+          "p": 90.0,
+          "value": 1149.0
+        },
+        {
+          "p": 95.0,
+          "value": 1304.0
+        },
+        {
+          "p": 99.0,
+          "value": 1626.0
+        },
+        {
+          "p": 100.0,
+          "value": 2945.0
+        }
+      ]
+    },
+    "terms_below_s10": {
+      "count": 6980,
+      "max": 16.0,
+      "mean": 4.090687679083095,
+      "min": 0.0,
+      "percentiles": [
+        {
+          "p": 1.0,
+          "value": 0.0
+        },
+        {
+          "p": 5.0,
+          "value": 1.0
+        },
+        {
+          "p": 10.0,
+          "value": 2.0
+        },
+        {
+          "p": 25.0,
+          "value": 3.0
+        },
+        {
+          "p": 50.0,
+          "value": 4.0
+        },
+        {
+          "p": 75.0,
+          "value": 5.0
+        },
+        {
+          "p": 90.0,
+          "value": 6.0
+        },
+        {
+          "p": 95.0,
+          "value": 7.0
+        },
+        {
+          "p": 99.0,
+          "value": 9.0
+        },
+        {
+          "p": 100.0,
+          "value": 16.0
+        }
+      ]
+    }
+  },
+  "ub_tightness_csv": "ub_tightness.csv"
+}
