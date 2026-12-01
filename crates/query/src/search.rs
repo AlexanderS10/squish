@@ -3,15 +3,15 @@
 //! For each query, in **TermId order**, every posting of every query term is added to a dense
 //! per-worker `f32` accumulator (`acc[d] += w_q * w_d`), so the floating-point summation order is
 //! identical on every run and thread count. Then `acc` is scanned once; documents with
-//! `acc[d] > 0` compete for the top-k in a bounded heap ordered by [`common::rank_cmp`], so
-//! the output order is exactly `trec_eval`'s (score descending, ties by decimal docno descending).
+//! `acc[d] > 0` compete for the top-k in a bounded heap ([`crate::topk::TopK`]) ordered by
+//! [`common::rank_cmp`], so the output order is exactly `trec_eval`'s (score descending, ties by
+//! decimal docno descending).
 
-use common::{QuerySet, ScoredDoc, rank_cmp};
+use crate::topk::top_k_dense;
+use common::{QuerySet, ScoredDoc};
 use index::InvertedIndex;
 use rayon::prelude::*;
 use serde::Serialize;
-use std::cmp::Ordering;
-use std::collections::BinaryHeap;
 use std::time::Instant;
 
 /// Result for one query.
@@ -23,58 +23,6 @@ pub struct SearchResult {
     pub postings_visited: u64,
     /// Wall time of this query on its worker, in microseconds.
     pub micros: u64,
-}
-
-/// Heap entry ordered by `rank_cmp`, so the max-heap root is the *worst* kept document.
-struct Ranked(ScoredDoc);
-
-impl PartialEq for Ranked {
-    fn eq(&self, o: &Self) -> bool {
-        self.cmp(o) == Ordering::Equal
-    }
-}
-impl Eq for Ranked {}
-impl PartialOrd for Ranked {
-    fn partial_cmp(&self, o: &Self) -> Option<Ordering> {
-        Some(self.cmp(o))
-    }
-}
-impl Ord for Ranked {
-    fn cmp(&self, o: &Self) -> Ordering {
-        rank_cmp(&self.0, &o.0)
-    }
-}
-
-/// Top-k of the positive entries of `acc`, sorted by `rank_cmp`.
-fn top_k(acc: &[f32], k: usize) -> Vec<ScoredDoc> {
-    if k == 0 {
-        return Vec::new();
-    }
-    let mut heap: BinaryHeap<Ranked> = BinaryHeap::with_capacity(k + 1);
-    // Scores below `thr` can never enter once the heap is full (equal scores still can, by tie
-    // rule), so test the cheap float comparison first.
-    let mut thr = 0.0f32;
-    for (d, &s) in acc.iter().enumerate() {
-        if s > 0.0 && s >= thr {
-            let cand = ScoredDoc {
-                doc: d as u32,
-                score: s,
-            };
-            if heap.len() < k {
-                heap.push(Ranked(cand));
-                if heap.len() == k {
-                    thr = heap.peek().unwrap().0.score;
-                }
-            } else if rank_cmp(&cand, &heap.peek().unwrap().0) == Ordering::Less {
-                heap.pop();
-                heap.push(Ranked(cand));
-                thr = heap.peek().unwrap().0.score;
-            }
-        }
-    }
-    let mut v: Vec<ScoredDoc> = heap.into_iter().map(|r| r.0).collect();
-    v.sort_by(rank_cmp);
-    v
 }
 
 /// Exact top-`k` retrieval for every query (parallel over queries). Query terms with ids
@@ -104,7 +52,7 @@ pub fn exhaustive_search(index: &InvertedIndex, queries: &QuerySet, k: usize) ->
                 let top = if visited == 0 {
                     Vec::new()
                 } else {
-                    let top = top_k(acc, k);
+                    let top = top_k_dense(acc, k);
                     acc.fill(0.0);
                     top
                 };
@@ -159,6 +107,7 @@ pub fn summarize(results: &[SearchResult], empty: usize, wall_seconds: f64) -> S
 #[cfg(test)]
 mod tests {
     use super::*;
+    use common::rank_cmp;
     use index::{ForwardCsr, invert};
 
     fn toy() -> (InvertedIndex, ForwardCsr) {

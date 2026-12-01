@@ -53,6 +53,52 @@ pub fn read_trec_run(r: impl BufRead) -> Result<FxHashMap<String, Vec<ScoredDoc>
     Ok(out)
 }
 
+/// Strict variant of [`read_trec_run`] for stored oracle runs: every non-blank line must have
+/// **exactly six** whitespace-separated columns, `Q0` in column 2, an integer rank equal to the
+/// line's 1-based position within its qid's results (so `1, 2, 3, ...` per qid), a `u32` docno
+/// and a finite score. The run-name column is accepted but ignored, so two runs
+/// that differ only in their name compare equal. [`read_trec_run`] is unchanged.
+pub fn read_trec_run_strict(r: impl BufRead) -> Result<FxHashMap<String, Vec<ScoredDoc>>> {
+    let mut out: FxHashMap<String, Vec<ScoredDoc>> = FxHashMap::default();
+    crate::io::for_each_line(r, |line| {
+        if line.trim().is_empty() {
+            return Ok(());
+        }
+        let cols: Vec<&str> = line.split_whitespace().collect();
+        if cols.len() != 6 {
+            bail!("expected 6 columns, got {}: {line:?}", cols.len());
+        }
+        if cols[1] != "Q0" {
+            bail!("column 2 must be `Q0`: {line:?}");
+        }
+        let rank: u32 = cols[3]
+            .parse()
+            .with_context(|| format!("integer rank in {line:?}"))?;
+        let seen = out.get(cols[0]).map_or(0, Vec::len);
+        if rank as usize != seen + 1 {
+            bail!(
+                "rank {rank} but this is result {} of qid {}: {line:?}",
+                seen + 1,
+                cols[0]
+            );
+        }
+        let doc: u32 = cols[2]
+            .parse()
+            .with_context(|| format!("docno in {line:?}"))?;
+        let score: f32 = cols[4]
+            .parse()
+            .with_context(|| format!("score in {line:?}"))?;
+        if !score.is_finite() {
+            bail!("non-finite score in run line: {line:?}");
+        }
+        out.entry(cols[0].to_owned())
+            .or_default()
+            .push(ScoredDoc { doc, score });
+        Ok(())
+    })?;
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -105,5 +151,29 @@ mod tests {
             let line = format!("q Q0 1 1 {bad} r\n");
             assert!(read_trec_run(line.as_bytes()).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn strict_reader_requires_six_columns_q0_and_integer_rank() {
+        let ok = read_trec_run_strict(&b"q Q0 5 1 2.5 name\nq Q0 7 2 1.5 other\n\n"[..]).unwrap();
+        assert_eq!(ok["q"].len(), 2);
+        // Ranks restart per qid (also when the qids are interleaved).
+        let ok =
+            read_trec_run_strict(&b"a Q0 5 1 2.5 n\nb Q0 7 1 1.5 n\na Q0 8 2 1.0 n\n"[..]).unwrap();
+        assert_eq!((ok["a"].len(), ok["b"].len()), (2, 1));
+        for bad in [
+            "q Q0 5 1 2.5\n",         // 5 columns
+            "q Q0 5 1 2.5 n extra\n", // 7 columns
+            "q Q1 5 1 2.5 n\n",       // not Q0
+            "q Q0 5 x 2.5 n\n",       // rank not an integer
+            "q Q0 5 1.0 2.5 n\n",     // rank not an integer
+            "q Q0 5 0 2.5 n\n",       // rank 0
+            "q Q0 5 1 inf n\n",       // non-finite
+            "q Q0 x 1 2.5 n\n",       // docno
+        ] {
+            assert!(read_trec_run_strict(bad.as_bytes()).is_err(), "{bad:?}");
+        }
+        // The lenient reader keeps accepting what it always accepted.
+        assert!(read_trec_run(&b"q Q9 5 x 2.5\n"[..]).is_ok());
     }
 }

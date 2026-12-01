@@ -42,6 +42,24 @@ pub fn docno_lex_cmp(a: DocId, b: DocId) -> Ordering {
     decimal_digits(a, &mut ba).cmp(decimal_digits(b, &mut bb))
 }
 
+/// An integer key whose **numeric order equals [`docno_lex_cmp`]**: `docno_lex_key(a).cmp(&docno_lex_key(b)) ==
+/// docno_lex_cmp(a, b)` for every pair, so heaps can break score ties with one integer compare
+/// instead of two decimal conversions.
+///
+/// Each decimal digit `d` becomes the base-11 digit `d + 1` and the number is left-aligned in
+/// ten base-11 places, padded with `0`. A proper prefix therefore sorts before its extensions
+/// (`"1" < "10"`), and digits compare as `strcmp` would. The largest key (`u32::MAX`) is about
+/// `2.9e10`, far below `u64::MAX`.
+pub fn docno_lex_key(n: DocId) -> u64 {
+    let mut buf = [0u8; 10];
+    let digits = decimal_digits(n, &mut buf);
+    let mut key = 0u64;
+    for i in 0..10 {
+        key = key * 11 + digits.get(i).map_or(0, |&c| (c - b'0') as u64 + 1);
+    }
+    key
+}
+
 /// Strict total order on results: `Less` means "ranks earlier".
 ///
 /// Score descending (`f32::total_cmp`), then docno string descending (`trec_eval` tie rule).
@@ -67,6 +85,61 @@ mod tests {
         assert_eq!(docno_lex_cmp(1, 10), Ordering::Less); // proper prefix first
         assert_eq!(docno_lex_cmp(u32::MAX, 0), Ordering::Greater);
         assert_eq!(docno_lex_cmp(0, 0), Ordering::Equal);
+    }
+
+    #[test]
+    fn lex_key_order_equals_lex_cmp() {
+        // Edge values: every digit-length boundary, +-1 around it, repeated digits, prefixes.
+        let mut vals: Vec<u32> = vec![0, 1, 9, u32::MAX, u32::MAX - 1, 4_294_967_290, 999_999_999];
+        let mut p = 1u32;
+        for _ in 0..10 {
+            for d in [
+                p.wrapping_sub(1),
+                p,
+                p + 1,
+                p.saturating_mul(2),
+                p.saturating_mul(5),
+            ] {
+                vals.push(d);
+            }
+            for d in 1..=9u32 {
+                vals.push(d.saturating_mul(p));
+                vals.push(d.saturating_mul(p).saturating_add(d));
+            }
+            p = p.saturating_mul(10);
+        }
+        vals.extend([10, 100, 101, 110, 1000, 1001, 1_000_000_000, 1_000_000_001]);
+        vals.sort_unstable();
+        vals.dedup();
+        for &a in &vals {
+            for &b in &vals {
+                assert_eq!(
+                    docno_lex_key(a).cmp(&docno_lex_key(b)),
+                    docno_lex_cmp(a, b),
+                    "{a} vs {b}"
+                );
+            }
+        }
+        // Random pairs of mixed digit lengths.
+        let mut x = 0x9E37_79B9_7F4A_7C15u64;
+        let mut next = move || {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            x
+        };
+        for _ in 0..300_000 {
+            let (a, b) = (next(), next());
+            let a = (a >> (a % 33).min(31)) as u32;
+            let b = (b >> (b % 33).min(31)) as u32;
+            assert_eq!(
+                docno_lex_key(a).cmp(&docno_lex_key(b)),
+                docno_lex_cmp(a, b),
+                "{a} vs {b}"
+            );
+        }
+        // Injective on the edge set and bounded.
+        assert!(vals.iter().all(|&v| docno_lex_key(v) < 11u64.pow(10)));
     }
 
     #[test]

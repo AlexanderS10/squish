@@ -29,7 +29,7 @@ pub type DocId = u32;
 pub type TermId = u32;
 
 pub use queryset::QuerySet;
-pub use ranking::{ScoredDoc, docno_lex_cmp, rank_cmp};
+pub use ranking::{ScoredDoc, docno_lex_cmp, docno_lex_key, rank_cmp};
 pub use rss::peak_rss_bytes;
 pub use vocab::Vocab;
 

@@ -9,6 +9,7 @@ publish.workspace = true
 anyhow.workspace = true
 common.workspace = true
 index.workspace = true
+quantize.workspace = true
 rayon.workspace = true
 rustc-hash.workspace = true
 serde.workspace = true
