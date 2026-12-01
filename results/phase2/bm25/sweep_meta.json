@@ -1,0 +1,449 @@
+{
+  "argv": [
+    "target/release/lsr",
+    "quant",
+    "sweep",
+    "--index",
+    "indexes/bm25-k1_0.9-b_0.4.f32.rinv",
+    "--model",
+    "bm25",
+    "--configs",
+    "scripts/phase2_configs.json",
+    "--set",
+    "name=dev,format=text,queries=data/msmarco/queries.dev.small.tsv,oracle=runs/bm25-k1_0.9-b_0.4.dev.trec",
+    "--set",
+    "name=train,format=text,queries=data/msmarco/queries.train.tune5k.tsv",
+    "--set",
+    "name=dl19,format=text,queries=data/trec-dl/msmarco-test2019-queries.tsv.gz,oracle=runs/bm25-k1_0.9-b_0.4.dl19.trec",
+    "--set",
+    "name=dl20,format=text,queries=data/trec-dl/msmarco-test2020-queries.tsv.gz,oracle=runs/bm25-k1_0.9-b_0.4.dl20.trec",
+    "--k",
+    "1000",
+    "--out-runs",
+    "runs/phase2/bm25",
+    "--out-results",
+    "results/phase2/bm25",
+    "--out-artifacts",
+    "artifacts/phase2/bm25",
+    "--batch",
+    "16"
+  ],
+  "batch_slots": 16,
+  "batches": [
+    {
+      "batch_id": 0,
+      "configs": [
+        "lin-raw-b8",
+        "lin-floor-q0p1-b8",
+        "lin-floor-q1-b8",
+        "lin-floor-q5-b8",
+        "lin-floor-q10-b8",
+        "lin-floor-q25-b8",
+        "log-q0-b8",
+        "log-q0p1-b8",
+        "log-q1-b8",
+        "log-q5-b8",
+        "log-q10-b8",
+        "log-q25-b8",
+        "kmeans-p0-b8",
+        "kmeans-p1-b8",
+        "kmeans-p2-b8"
+      ],
+      "peak_rss_bytes_after": 11492909056,
+      "sets": [
+        {
+          "queries": 6980,
+          "set": "dev",
+          "wall_seconds": 160.24775996
+        },
+        {
+          "queries": 5000,
+          "set": "train",
+          "wall_seconds": 116.302596429
+        },
+        {
+          "queries": 200,
+          "set": "dl19",
+          "wall_seconds": 5.50974437
+        },
+        {
+          "queries": 200,
+          "set": "dl20",
+          "wall_seconds": 5.722689131
+        }
+      ],
+      "slots": 16
+    },
+    {
+      "batch_id": 1,
+      "configs": [
+        "quantile-b8",
+        "lin-pt-b8",
+        "kmeans-pt-p0-b8",
+        "kmeans-pt-p1-b8",
+        "kmeans-pt-p2-b8",
+        "kmeans-pt-p1-fx-b8",
+        "quantile-pt-b8",
+        "lin-raw-b6",
+        "lin-floor-q0p1-b6",
+        "lin-floor-q1-b6",
+        "lin-floor-q5-b6",
+        "lin-floor-q10-b6",
+        "lin-floor-q25-b6",
+        "log-q0-b6",
+        "log-q0p1-b6"
+      ],
+      "peak_rss_bytes_after": 11593269248,
+      "sets": [
+        {
+          "queries": 6980,
+          "set": "dev",
+          "wall_seconds": 159.680444315
+        },
+        {
+          "queries": 5000,
+          "set": "train",
+          "wall_seconds": 115.195010449
+        },
+        {
+          "queries": 200,
+          "set": "dl19",
+          "wall_seconds": 5.654080974
+        },
+        {
+          "queries": 200,
+          "set": "dl20",
+          "wall_seconds": 5.758624631
+        }
+      ],
+      "slots": 16
+    },
+    {
+      "batch_id": 2,
+      "configs": [
+        "log-q1-b6",
+        "log-q5-b6",
+        "log-q10-b6",
+        "log-q25-b6",
+        "kmeans-p0-b6",
+        "kmeans-p1-b6",
+        "kmeans-p2-b6",
+        "quantile-b6",
+        "lin-pt-b6",
+        "kmeans-pt-p0-b6",
+        "kmeans-pt-p1-b6",
+        "kmeans-pt-p2-b6",
+        "kmeans-pt-p1-fx-b6",
+        "quantile-pt-b6",
+        "lin-raw-b5"
+      ],
+      "peak_rss_bytes_after": 11597029376,
+      "sets": [
+        {
+          "queries": 6980,
+          "set": "dev",
+          "wall_seconds": 160.35363814
+        },
+        {
+          "queries": 5000,
+          "set": "train",
+          "wall_seconds": 115.696416263
+        },
+        {
+          "queries": 200,
+          "set": "dl19",
+          "wall_seconds": 5.714647197
+        },
+        {
+          "queries": 200,
+          "set": "dl20",
+          "wall_seconds": 5.753192644
+        }
+      ],
+      "slots": 16
+    },
+    {
+      "batch_id": 3,
+      "configs": [
+        "lin-floor-q0p1-b5",
+        "lin-floor-q1-b5",
+        "lin-floor-q5-b5",
+        "lin-floor-q10-b5",
+        "lin-floor-q25-b5",
+        "log-q0-b5",
+        "log-q0p1-b5",
+        "log-q1-b5",
+        "log-q5-b5",
+        "log-q10-b5",
+        "log-q25-b5",
+        "kmeans-p0-b5",
+        "kmeans-p1-b5",
+        "kmeans-p2-b5",
+        "quantile-b5"
+      ],
+      "peak_rss_bytes_after": 11599970304,
+      "sets": [
+        {
+          "queries": 6980,
+          "set": "dev",
+          "wall_seconds": 159.607061889
+        },
+        {
+          "queries": 5000,
+          "set": "train",
+          "wall_seconds": 118.105929958
+        },
+        {
+          "queries": 200,
+          "set": "dl19",
+          "wall_seconds": 5.649514001
+        },
+        {
+          "queries": 200,
+          "set": "dl20",
+          "wall_seconds": 5.759744116
+        }
+      ],
+      "slots": 16
+    },
+    {
+      "batch_id": 4,
+      "configs": [
+        "lin-pt-b5",
+        "kmeans-pt-p0-b5",
+        "kmeans-pt-p1-b5",
+        "kmeans-pt-p2-b5",
+        "kmeans-pt-p1-fx-b5",
+        "quantile-pt-b5",
+        "lin-raw-b4",
+        "lin-floor-q0p1-b4",
+        "lin-floor-q1-b4",
+        "lin-floor-q5-b4",
+        "lin-floor-q10-b4",
+        "lin-floor-q25-b4",
+        "log-q0-b4",
+        "log-q0p1-b4",
+        "log-q1-b4"
+      ],
+      "peak_rss_bytes_after": 11601375232,
+      "sets": [
+        {
+          "queries": 6980,
+          "set": "dev",
+          "wall_seconds": 159.547508732
+        },
+        {
+          "queries": 5000,
+          "set": "train",
+          "wall_seconds": 115.799392069
+        },
+        {
+          "queries": 200,
+          "set": "dl19",
+          "wall_seconds": 5.5314019739999996
+        },
+        {
+          "queries": 200,
+          "set": "dl20",
+          "wall_seconds": 5.9801800400000005
+        }
+      ],
+      "slots": 16
+    },
+    {
+      "batch_id": 5,
+      "configs": [
+        "log-q5-b4",
+        "log-q10-b4",
+        "log-q25-b4",
+        "kmeans-p0-b4",
+        "kmeans-p1-b4",
+        "kmeans-p2-b4",
+        "quantile-b4",
+        "lin-pt-b4",
+        "kmeans-pt-p0-b4",
+        "kmeans-pt-p1-b4",
+        "kmeans-pt-p2-b4",
+        "kmeans-pt-p1-fx-b4",
+        "quantile-pt-b4",
+        "lin-raw-b3",
+        "lin-floor-q0p1-b3"
+      ],
+      "peak_rss_bytes_after": 11601555456,
+      "sets": [
+        {
+          "queries": 6980,
+          "set": "dev",
+          "wall_seconds": 164.0789487
+        },
+        {
+          "queries": 5000,
+          "set": "train",
+          "wall_seconds": 116.541584255
+        },
+        {
+          "queries": 200,
+          "set": "dl19",
+          "wall_seconds": 5.6741548779999995
+        },
+        {
+          "queries": 200,
+          "set": "dl20",
+          "wall_seconds": 5.899658707
+        }
+      ],
+      "slots": 16
+    },
+    {
+      "batch_id": 6,
+      "configs": [
+        "lin-floor-q1-b3",
+        "lin-floor-q5-b3",
+        "lin-floor-q10-b3",
+        "lin-floor-q25-b3",
+        "log-q0-b3",
+        "log-q0p1-b3",
+        "log-q1-b3",
+        "log-q5-b3",
+        "log-q10-b3",
+        "log-q25-b3",
+        "kmeans-p0-b3",
+        "kmeans-p1-b3",
+        "kmeans-p2-b3",
+        "quantile-b3",
+        "lin-pt-b3"
+      ],
+      "peak_rss_bytes_after": 11602268160,
+      "sets": [
+        {
+          "queries": 6980,
+          "set": "dev",
+          "wall_seconds": 161.106530313
+        },
+        {
+          "queries": 5000,
+          "set": "train",
+          "wall_seconds": 119.021560601
+        },
+        {
+          "queries": 200,
+          "set": "dl19",
+          "wall_seconds": 5.766473683
+        },
+        {
+          "queries": 200,
+          "set": "dl20",
+          "wall_seconds": 6.170124521
+        }
+      ],
+      "slots": 16
+    },
+    {
+      "batch_id": 7,
+      "configs": [
+        "kmeans-pt-p0-b3",
+        "kmeans-pt-p1-b3",
+        "kmeans-pt-p2-b3",
+        "kmeans-pt-p1-fx-b3",
+        "quantile-pt-b3"
+      ],
+      "peak_rss_bytes_after": 11602268160,
+      "sets": [
+        {
+          "queries": 6980,
+          "set": "dev",
+          "wall_seconds": 115.53878618
+        },
+        {
+          "queries": 5000,
+          "set": "train",
+          "wall_seconds": 83.648158079
+        },
+        {
+          "queries": 200,
+          "set": "dl19",
+          "wall_seconds": 3.705254917
+        },
+        {
+          "queries": 200,
+          "set": "dl20",
+          "wall_seconds": 3.860337843
+        }
+      ],
+      "slots": 6
+    }
+  ],
+  "configs_file": "scripts/phase2_configs.json",
+  "configs_run": 110,
+  "fit_only": false,
+  "git_commit": "79227f6ab46ee297c35991d616712d260f8e9f3f",
+  "git_dirty": true,
+  "index": "indexes/bm25-k1_0.9-b_0.4.f32.rinv",
+  "k": 1000,
+  "max_queries": null,
+  "model": "bm25",
+  "only": [],
+  "peak_rss_bytes": 11602268160,
+  "set_sizes": [
+    {
+      "queries": 6980,
+      "set": "dev"
+    },
+    {
+      "queries": 5000,
+      "set": "train"
+    },
+    {
+      "queries": 200,
+      "set": "dl19"
+    },
+    {
+      "queries": 200,
+      "set": "dl20"
+    }
+  ],
+  "stages": [
+    {
+      "peak_rss_bytes_after": 2159300608,
+      "stage": "load-index",
+      "wall_seconds": 1.055370416
+    },
+    {
+      "peak_rss_bytes_after": 2867027968,
+      "stage": "grid",
+      "wall_seconds": 1.402816298
+    },
+    {
+      "peak_rss_bytes_after": 2867027968,
+      "stage": "load-queries",
+      "wall_seconds": 7.873986815
+    },
+    {
+      "peak_rss_bytes_after": 3044331520,
+      "stage": "histograms",
+      "wall_seconds": 0.989324928
+    },
+    {
+      "peak_rss_bytes_after": 3044364288,
+      "stage": "docid-space",
+      "wall_seconds": 0.287888013
+    },
+    {
+      "peak_rss_bytes_after": 3725746176,
+      "stage": "fit",
+      "wall_seconds": 24.481750758
+    },
+    {
+      "peak_rss_bytes_after": 3725746176,
+      "stage": "measure-write",
+      "wall_seconds": 11.465680815
+    },
+    {
+      "peak_rss_bytes_after": 11602268160,
+      "stage": "batches",
+      "wall_seconds": 2307.665890527
+    }
+  ],
+  "threads": 12,
+  "wall_seconds": 2355.286708657
+}

@@ -25,3 +25,22 @@ logs/
 # Secrets
 .env
 .env.*
+
+# Agent instructions (local only)
+AGENTS.md
+
+# Phase 2 sweep transients (staging / parked generations, selection locks)
+*.staging-*/
+*.old-*/
+*.tsv.lock
+
+# Phase 2 intermediate / scratch outputs (headline summaries & figures stay tracked)
+results/phase2/*-pilot*/
+results/phase2/*-pilot*.tsv
+results/phase2/*-tatrain/
+results/phase2/*-tadev/
+results/phase2/*/codebooks/
+results/phase2/*/roster.*.qids
+results/phase2/*/eval*.tsv
+results/phase2/*/overlap*.tsv
+results/phase2/*/configs.jsonl

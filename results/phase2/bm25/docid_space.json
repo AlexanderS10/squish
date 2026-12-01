@@ -1,0 +1,29 @@
+[
+  {
+    "block": 64,
+    "blocks": 5493902,
+    "directory_adaptive_bytes": 54939020,
+    "directory_fixed_bytes": 49445118,
+    "docid_bits_per_posting": 10.341455363375688,
+    "docid_bytes": 346739395,
+    "postings": 268232571
+  },
+  {
+    "block": 128,
+    "blocks": 3436351,
+    "directory_adaptive_bytes": 34363510,
+    "directory_fixed_bytes": 30927159,
+    "docid_bits_per_posting": 10.568698519465036,
+    "docid_bytes": 354358647,
+    "postings": 268232571
+  },
+  {
+    "block": 256,
+    "blocks": 2413459,
+    "directory_adaptive_bytes": 24134590,
+    "directory_fixed_bytes": 21721131,
+    "docid_bits_per_posting": 10.764731506077984,
+    "docid_bytes": 360931451,
+    "postings": 268232571
+  }
+]

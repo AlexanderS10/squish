@@ -1,0 +1,450 @@
+{
+  "argv": [
+    "target/release/lsr",
+    "quant",
+    "sweep",
+    "--index",
+    "indexes/deepimpact.f32.rinv",
+    "--model",
+    "deepimpact",
+    "--configs",
+    "scripts/phase2_configs.json",
+    "--set",
+    "name=dev,format=pretokenized,queries=data/deepimpact/topics.msmarco-passage.dev-subset.deepimpact.tsv.gz,oracle=runs/deepimpact.f32.dev.trec",
+    "--set",
+    "name=train,format=pretokenized,queries=data/deepimpact/queries/train_tune5k.deepimpact.tsv",
+    "--set",
+    "name=dl19,format=pretokenized,queries=data/deepimpact/queries/dl19.deepimpact.tsv,oracle=runs/deepimpact.f32.dl19.trec",
+    "--set",
+    "name=dl20,format=pretokenized,queries=data/deepimpact/queries/dl20.deepimpact.tsv,oracle=runs/deepimpact.f32.dl20.trec",
+    "--native-dict-implied",
+    "--k",
+    "1000",
+    "--out-runs",
+    "runs/phase2/deepimpact",
+    "--out-results",
+    "results/phase2/deepimpact",
+    "--out-artifacts",
+    "artifacts/phase2/deepimpact",
+    "--batch",
+    "16"
+  ],
+  "batch_slots": 16,
+  "batches": [
+    {
+      "batch_id": 0,
+      "configs": [
+        "lin-raw-b8",
+        "lin-floor-q0p1-b8",
+        "lin-floor-q1-b8",
+        "lin-floor-q5-b8",
+        "lin-floor-q10-b8",
+        "lin-floor-q25-b8",
+        "log-q0-b8",
+        "log-q0p1-b8",
+        "log-q1-b8",
+        "log-q5-b8",
+        "log-q10-b8",
+        "log-q25-b8",
+        "kmeans-p0-b8",
+        "kmeans-p1-b8",
+        "kmeans-p2-b8"
+      ],
+      "peak_rss_bytes_after": 12900794368,
+      "sets": [
+        {
+          "queries": 6980,
+          "set": "dev",
+          "wall_seconds": 402.367415798
+        },
+        {
+          "queries": 5000,
+          "set": "train",
+          "wall_seconds": 288.292482875
+        },
+        {
+          "queries": 200,
+          "set": "dl19",
+          "wall_seconds": 11.525656165000001
+        },
+        {
+          "queries": 200,
+          "set": "dl20",
+          "wall_seconds": 12.05931348
+        }
+      ],
+      "slots": 16
+    },
+    {
+      "batch_id": 1,
+      "configs": [
+        "quantile-b8",
+        "lin-pt-b8",
+        "kmeans-pt-p0-b8",
+        "kmeans-pt-p1-b8",
+        "kmeans-pt-p2-b8",
+        "kmeans-pt-p1-fx-b8",
+        "quantile-pt-b8",
+        "lin-raw-b6",
+        "lin-floor-q0p1-b6",
+        "lin-floor-q1-b6",
+        "lin-floor-q5-b6",
+        "lin-floor-q10-b6",
+        "lin-floor-q25-b6",
+        "log-q0-b6",
+        "log-q0p1-b6"
+      ],
+      "peak_rss_bytes_after": 13006503936,
+      "sets": [
+        {
+          "queries": 6980,
+          "set": "dev",
+          "wall_seconds": 404.685258442
+        },
+        {
+          "queries": 5000,
+          "set": "train",
+          "wall_seconds": 299.253511274
+        },
+        {
+          "queries": 200,
+          "set": "dl19",
+          "wall_seconds": 11.409002917
+        },
+        {
+          "queries": 200,
+          "set": "dl20",
+          "wall_seconds": 12.265303103
+        }
+      ],
+      "slots": 16
+    },
+    {
+      "batch_id": 2,
+      "configs": [
+        "log-q1-b6",
+        "log-q5-b6",
+        "log-q10-b6",
+        "log-q25-b6",
+        "kmeans-p0-b6",
+        "kmeans-p1-b6",
+        "kmeans-p2-b6",
+        "quantile-b6",
+        "lin-pt-b6",
+        "kmeans-pt-p0-b6",
+        "kmeans-pt-p1-b6",
+        "kmeans-pt-p2-b6",
+        "kmeans-pt-p1-fx-b6",
+        "quantile-pt-b6",
+        "lin-raw-b5"
+      ],
+      "peak_rss_bytes_after": 13016883200,
+      "sets": [
+        {
+          "queries": 6980,
+          "set": "dev",
+          "wall_seconds": 402.528610297
+        },
+        {
+          "queries": 5000,
+          "set": "train",
+          "wall_seconds": 289.8835351
+        },
+        {
+          "queries": 200,
+          "set": "dl19",
+          "wall_seconds": 11.812455624
+        },
+        {
+          "queries": 200,
+          "set": "dl20",
+          "wall_seconds": 11.951572466
+        }
+      ],
+      "slots": 16
+    },
+    {
+      "batch_id": 3,
+      "configs": [
+        "lin-floor-q0p1-b5",
+        "lin-floor-q1-b5",
+        "lin-floor-q5-b5",
+        "lin-floor-q10-b5",
+        "lin-floor-q25-b5",
+        "log-q0-b5",
+        "log-q0p1-b5",
+        "log-q1-b5",
+        "log-q5-b5",
+        "log-q10-b5",
+        "log-q25-b5",
+        "kmeans-p0-b5",
+        "kmeans-p1-b5",
+        "kmeans-p2-b5",
+        "quantile-b5"
+      ],
+      "peak_rss_bytes_after": 13022121984,
+      "sets": [
+        {
+          "queries": 6980,
+          "set": "dev",
+          "wall_seconds": 404.193058456
+        },
+        {
+          "queries": 5000,
+          "set": "train",
+          "wall_seconds": 287.789138941
+        },
+        {
+          "queries": 200,
+          "set": "dl19",
+          "wall_seconds": 12.645048674
+        },
+        {
+          "queries": 200,
+          "set": "dl20",
+          "wall_seconds": 12.321311449
+        }
+      ],
+      "slots": 16
+    },
+    {
+      "batch_id": 4,
+      "configs": [
+        "lin-pt-b5",
+        "kmeans-pt-p0-b5",
+        "kmeans-pt-p1-b5",
+        "kmeans-pt-p2-b5",
+        "kmeans-pt-p1-fx-b5",
+        "quantile-pt-b5",
+        "lin-raw-b4",
+        "lin-floor-q0p1-b4",
+        "lin-floor-q1-b4",
+        "lin-floor-q5-b4",
+        "lin-floor-q10-b4",
+        "lin-floor-q25-b4",
+        "log-q0-b4",
+        "log-q0p1-b4",
+        "log-q1-b4"
+      ],
+      "peak_rss_bytes_after": 13027454976,
+      "sets": [
+        {
+          "queries": 6980,
+          "set": "dev",
+          "wall_seconds": 395.178722529
+        },
+        {
+          "queries": 5000,
+          "set": "train",
+          "wall_seconds": 288.757981973
+        },
+        {
+          "queries": 200,
+          "set": "dl19",
+          "wall_seconds": 12.044917491
+        },
+        {
+          "queries": 200,
+          "set": "dl20",
+          "wall_seconds": 11.853847261
+        }
+      ],
+      "slots": 16
+    },
+    {
+      "batch_id": 5,
+      "configs": [
+        "log-q5-b4",
+        "log-q10-b4",
+        "log-q25-b4",
+        "kmeans-p0-b4",
+        "kmeans-p1-b4",
+        "kmeans-p2-b4",
+        "quantile-b4",
+        "lin-pt-b4",
+        "kmeans-pt-p0-b4",
+        "kmeans-pt-p1-b4",
+        "kmeans-pt-p2-b4",
+        "kmeans-pt-p1-fx-b4",
+        "quantile-pt-b4",
+        "lin-raw-b3",
+        "lin-floor-q0p1-b3"
+      ],
+      "peak_rss_bytes_after": 13032632320,
+      "sets": [
+        {
+          "queries": 6980,
+          "set": "dev",
+          "wall_seconds": 396.410475382
+        },
+        {
+          "queries": 5000,
+          "set": "train",
+          "wall_seconds": 284.946347686
+        },
+        {
+          "queries": 200,
+          "set": "dl19",
+          "wall_seconds": 12.192422767
+        },
+        {
+          "queries": 200,
+          "set": "dl20",
+          "wall_seconds": 12.107699583
+        }
+      ],
+      "slots": 16
+    },
+    {
+      "batch_id": 6,
+      "configs": [
+        "lin-floor-q1-b3",
+        "lin-floor-q5-b3",
+        "lin-floor-q10-b3",
+        "lin-floor-q25-b3",
+        "log-q0-b3",
+        "log-q0p1-b3",
+        "log-q1-b3",
+        "log-q5-b3",
+        "log-q10-b3",
+        "log-q25-b3",
+        "kmeans-p0-b3",
+        "kmeans-p1-b3",
+        "kmeans-p2-b3",
+        "quantile-b3",
+        "lin-pt-b3"
+      ],
+      "peak_rss_bytes_after": 13035552768,
+      "sets": [
+        {
+          "queries": 6980,
+          "set": "dev",
+          "wall_seconds": 394.129963041
+        },
+        {
+          "queries": 5000,
+          "set": "train",
+          "wall_seconds": 285.286273074
+        },
+        {
+          "queries": 200,
+          "set": "dl19",
+          "wall_seconds": 11.939070129
+        },
+        {
+          "queries": 200,
+          "set": "dl20",
+          "wall_seconds": 11.985980425
+        }
+      ],
+      "slots": 16
+    },
+    {
+      "batch_id": 7,
+      "configs": [
+        "kmeans-pt-p0-b3",
+        "kmeans-pt-p1-b3",
+        "kmeans-pt-p2-b3",
+        "kmeans-pt-p1-fx-b3",
+        "quantile-pt-b3"
+      ],
+      "peak_rss_bytes_after": 13035552768,
+      "sets": [
+        {
+          "queries": 6980,
+          "set": "dev",
+          "wall_seconds": 243.359785811
+        },
+        {
+          "queries": 5000,
+          "set": "train",
+          "wall_seconds": 175.006916155
+        },
+        {
+          "queries": 200,
+          "set": "dl19",
+          "wall_seconds": 7.101650799
+        },
+        {
+          "queries": 200,
+          "set": "dl20",
+          "wall_seconds": 7.535379953
+        }
+      ],
+      "slots": 6
+    }
+  ],
+  "configs_file": "scripts/phase2_configs.json",
+  "configs_run": 110,
+  "fit_only": false,
+  "git_commit": "79227f6ab46ee297c35991d616712d260f8e9f3f",
+  "git_dirty": true,
+  "index": "indexes/deepimpact.f32.rinv",
+  "k": 1000,
+  "max_queries": null,
+  "model": "deepimpact",
+  "only": [],
+  "peak_rss_bytes": 13035552768,
+  "set_sizes": [
+    {
+      "queries": 6980,
+      "set": "dev"
+    },
+    {
+      "queries": 5000,
+      "set": "train"
+    },
+    {
+      "queries": 200,
+      "set": "dl19"
+    },
+    {
+      "queries": 200,
+      "set": "dl20"
+    }
+  ],
+  "stages": [
+    {
+      "peak_rss_bytes_after": 5057490944,
+      "stage": "load-index",
+      "wall_seconds": 3.213503697
+    },
+    {
+      "peak_rss_bytes_after": 6848008192,
+      "stage": "grid",
+      "wall_seconds": 3.07002951
+    },
+    {
+      "peak_rss_bytes_after": 6848008192,
+      "stage": "load-queries",
+      "wall_seconds": 8.4886378
+    },
+    {
+      "peak_rss_bytes_after": 6848008192,
+      "stage": "histograms",
+      "wall_seconds": 0.116649456
+    },
+    {
+      "peak_rss_bytes_after": 6848008192,
+      "stage": "docid-space",
+      "wall_seconds": 0.284272519
+    },
+    {
+      "peak_rss_bytes_after": 6848008192,
+      "stage": "fit",
+      "wall_seconds": 0.886803831
+    },
+    {
+      "peak_rss_bytes_after": 6848008192,
+      "stage": "measure-write",
+      "wall_seconds": 24.139421568
+    },
+    {
+      "peak_rss_bytes_after": 13035552768,
+      "stage": "batches",
+      "wall_seconds": 5514.341802224
+    }
+  ],
+  "threads": 12,
+  "wall_seconds": 5554.597900895
+}
