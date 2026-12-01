@@ -1,0 +1,757 @@
+[
+ {
+  "id": "lin-raw-b8",
+  "family": "lin-raw",
+  "b": 8,
+  "scope": "global"
+ },
+ {
+  "id": "lin-floor-q0p1-b8",
+  "family": "lin-floor",
+  "b": 8,
+  "q": 0.1,
+  "scope": "global"
+ },
+ {
+  "id": "lin-floor-q1-b8",
+  "family": "lin-floor",
+  "b": 8,
+  "q": 1,
+  "scope": "global"
+ },
+ {
+  "id": "lin-floor-q5-b8",
+  "family": "lin-floor",
+  "b": 8,
+  "q": 5,
+  "scope": "global"
+ },
+ {
+  "id": "lin-floor-q10-b8",
+  "family": "lin-floor",
+  "b": 8,
+  "q": 10,
+  "scope": "global"
+ },
+ {
+  "id": "lin-floor-q25-b8",
+  "family": "lin-floor",
+  "b": 8,
+  "q": 25,
+  "scope": "global"
+ },
+ {
+  "id": "log-q0-b8",
+  "family": "log",
+  "b": 8,
+  "q": 0,
+  "scope": "global"
+ },
+ {
+  "id": "log-q0p1-b8",
+  "family": "log",
+  "b": 8,
+  "q": 0.1,
+  "scope": "global"
+ },
+ {
+  "id": "log-q1-b8",
+  "family": "log",
+  "b": 8,
+  "q": 1,
+  "scope": "global"
+ },
+ {
+  "id": "log-q5-b8",
+  "family": "log",
+  "b": 8,
+  "q": 5,
+  "scope": "global"
+ },
+ {
+  "id": "log-q10-b8",
+  "family": "log",
+  "b": 8,
+  "q": 10,
+  "scope": "global"
+ },
+ {
+  "id": "log-q25-b8",
+  "family": "log",
+  "b": 8,
+  "q": 25,
+  "scope": "global"
+ },
+ {
+  "id": "kmeans-p0-b8",
+  "family": "kmeans",
+  "b": 8,
+  "p": 0,
+  "scope": "global"
+ },
+ {
+  "id": "kmeans-p1-b8",
+  "family": "kmeans",
+  "b": 8,
+  "p": 1,
+  "scope": "global"
+ },
+ {
+  "id": "kmeans-p2-b8",
+  "family": "kmeans",
+  "b": 8,
+  "p": 2,
+  "scope": "global"
+ },
+ {
+  "id": "quantile-b8",
+  "family": "quantile",
+  "b": 8,
+  "scope": "global"
+ },
+ {
+  "id": "lin-pt-b8",
+  "family": "lin-raw",
+  "b": 8,
+  "scope": "per-term"
+ },
+ {
+  "id": "kmeans-pt-p0-b8",
+  "family": "kmeans",
+  "b": 8,
+  "p": 0,
+  "scope": "per-term"
+ },
+ {
+  "id": "kmeans-pt-p1-b8",
+  "family": "kmeans",
+  "b": 8,
+  "p": 1,
+  "scope": "per-term"
+ },
+ {
+  "id": "kmeans-pt-p2-b8",
+  "family": "kmeans",
+  "b": 8,
+  "p": 2,
+  "scope": "per-term"
+ },
+ {
+  "id": "kmeans-pt-p1-fx-b8",
+  "family": "kmeans",
+  "b": 8,
+  "p": 1,
+  "scope": "per-term",
+  "pt_min_df": 65536
+ },
+ {
+  "id": "quantile-pt-b8",
+  "family": "quantile",
+  "b": 8,
+  "scope": "per-term"
+ },
+ {
+  "id": "lin-raw-b6",
+  "family": "lin-raw",
+  "b": 6,
+  "scope": "global"
+ },
+ {
+  "id": "lin-floor-q0p1-b6",
+  "family": "lin-floor",
+  "b": 6,
+  "q": 0.1,
+  "scope": "global"
+ },
+ {
+  "id": "lin-floor-q1-b6",
+  "family": "lin-floor",
+  "b": 6,
+  "q": 1,
+  "scope": "global"
+ },
+ {
+  "id": "lin-floor-q5-b6",
+  "family": "lin-floor",
+  "b": 6,
+  "q": 5,
+  "scope": "global"
+ },
+ {
+  "id": "lin-floor-q10-b6",
+  "family": "lin-floor",
+  "b": 6,
+  "q": 10,
+  "scope": "global"
+ },
+ {
+  "id": "lin-floor-q25-b6",
+  "family": "lin-floor",
+  "b": 6,
+  "q": 25,
+  "scope": "global"
+ },
+ {
+  "id": "log-q0-b6",
+  "family": "log",
+  "b": 6,
+  "q": 0,
+  "scope": "global"
+ },
+ {
+  "id": "log-q0p1-b6",
+  "family": "log",
+  "b": 6,
+  "q": 0.1,
+  "scope": "global"
+ },
+ {
+  "id": "log-q1-b6",
+  "family": "log",
+  "b": 6,
+  "q": 1,
+  "scope": "global"
+ },
+ {
+  "id": "log-q5-b6",
+  "family": "log",
+  "b": 6,
+  "q": 5,
+  "scope": "global"
+ },
+ {
+  "id": "log-q10-b6",
+  "family": "log",
+  "b": 6,
+  "q": 10,
+  "scope": "global"
+ },
+ {
+  "id": "log-q25-b6",
+  "family": "log",
+  "b": 6,
+  "q": 25,
+  "scope": "global"
+ },
+ {
+  "id": "kmeans-p0-b6",
+  "family": "kmeans",
+  "b": 6,
+  "p": 0,
+  "scope": "global"
+ },
+ {
+  "id": "kmeans-p1-b6",
+  "family": "kmeans",
+  "b": 6,
+  "p": 1,
+  "scope": "global"
+ },
+ {
+  "id": "kmeans-p2-b6",
+  "family": "kmeans",
+  "b": 6,
+  "p": 2,
+  "scope": "global"
+ },
+ {
+  "id": "quantile-b6",
+  "family": "quantile",
+  "b": 6,
+  "scope": "global"
+ },
+ {
+  "id": "lin-pt-b6",
+  "family": "lin-raw",
+  "b": 6,
+  "scope": "per-term"
+ },
+ {
+  "id": "kmeans-pt-p0-b6",
+  "family": "kmeans",
+  "b": 6,
+  "p": 0,
+  "scope": "per-term"
+ },
+ {
+  "id": "kmeans-pt-p1-b6",
+  "family": "kmeans",
+  "b": 6,
+  "p": 1,
+  "scope": "per-term"
+ },
+ {
+  "id": "kmeans-pt-p2-b6",
+  "family": "kmeans",
+  "b": 6,
+  "p": 2,
+  "scope": "per-term"
+ },
+ {
+  "id": "kmeans-pt-p1-fx-b6",
+  "family": "kmeans",
+  "b": 6,
+  "p": 1,
+  "scope": "per-term",
+  "pt_min_df": 65536
+ },
+ {
+  "id": "quantile-pt-b6",
+  "family": "quantile",
+  "b": 6,
+  "scope": "per-term"
+ },
+ {
+  "id": "lin-raw-b5",
+  "family": "lin-raw",
+  "b": 5,
+  "scope": "global"
+ },
+ {
+  "id": "lin-floor-q0p1-b5",
+  "family": "lin-floor",
+  "b": 5,
+  "q": 0.1,
+  "scope": "global"
+ },
+ {
+  "id": "lin-floor-q1-b5",
+  "family": "lin-floor",
+  "b": 5,
+  "q": 1,
+  "scope": "global"
+ },
+ {
+  "id": "lin-floor-q5-b5",
+  "family": "lin-floor",
+  "b": 5,
+  "q": 5,
+  "scope": "global"
+ },
+ {
+  "id": "lin-floor-q10-b5",
+  "family": "lin-floor",
+  "b": 5,
+  "q": 10,
+  "scope": "global"
+ },
+ {
+  "id": "lin-floor-q25-b5",
+  "family": "lin-floor",
+  "b": 5,
+  "q": 25,
+  "scope": "global"
+ },
+ {
+  "id": "log-q0-b5",
+  "family": "log",
+  "b": 5,
+  "q": 0,
+  "scope": "global"
+ },
+ {
+  "id": "log-q0p1-b5",
+  "family": "log",
+  "b": 5,
+  "q": 0.1,
+  "scope": "global"
+ },
+ {
+  "id": "log-q1-b5",
+  "family": "log",
+  "b": 5,
+  "q": 1,
+  "scope": "global"
+ },
+ {
+  "id": "log-q5-b5",
+  "family": "log",
+  "b": 5,
+  "q": 5,
+  "scope": "global"
+ },
+ {
+  "id": "log-q10-b5",
+  "family": "log",
+  "b": 5,
+  "q": 10,
+  "scope": "global"
+ },
+ {
+  "id": "log-q25-b5",
+  "family": "log",
+  "b": 5,
+  "q": 25,
+  "scope": "global"
+ },
+ {
+  "id": "kmeans-p0-b5",
+  "family": "kmeans",
+  "b": 5,
+  "p": 0,
+  "scope": "global"
+ },
+ {
+  "id": "kmeans-p1-b5",
+  "family": "kmeans",
+  "b": 5,
+  "p": 1,
+  "scope": "global"
+ },
+ {
+  "id": "kmeans-p2-b5",
+  "family": "kmeans",
+  "b": 5,
+  "p": 2,
+  "scope": "global"
+ },
+ {
+  "id": "quantile-b5",
+  "family": "quantile",
+  "b": 5,
+  "scope": "global"
+ },
+ {
+  "id": "lin-pt-b5",
+  "family": "lin-raw",
+  "b": 5,
+  "scope": "per-term"
+ },
+ {
+  "id": "kmeans-pt-p0-b5",
+  "family": "kmeans",
+  "b": 5,
+  "p": 0,
+  "scope": "per-term"
+ },
+ {
+  "id": "kmeans-pt-p1-b5",
+  "family": "kmeans",
+  "b": 5,
+  "p": 1,
+  "scope": "per-term"
+ },
+ {
+  "id": "kmeans-pt-p2-b5",
+  "family": "kmeans",
+  "b": 5,
+  "p": 2,
+  "scope": "per-term"
+ },
+ {
+  "id": "kmeans-pt-p1-fx-b5",
+  "family": "kmeans",
+  "b": 5,
+  "p": 1,
+  "scope": "per-term",
+  "pt_min_df": 65536
+ },
+ {
+  "id": "quantile-pt-b5",
+  "family": "quantile",
+  "b": 5,
+  "scope": "per-term"
+ },
+ {
+  "id": "lin-raw-b4",
+  "family": "lin-raw",
+  "b": 4,
+  "scope": "global"
+ },
+ {
+  "id": "lin-floor-q0p1-b4",
+  "family": "lin-floor",
+  "b": 4,
+  "q": 0.1,
+  "scope": "global"
+ },
+ {
+  "id": "lin-floor-q1-b4",
+  "family": "lin-floor",
+  "b": 4,
+  "q": 1,
+  "scope": "global"
+ },
+ {
+  "id": "lin-floor-q5-b4",
+  "family": "lin-floor",
+  "b": 4,
+  "q": 5,
+  "scope": "global"
+ },
+ {
+  "id": "lin-floor-q10-b4",
+  "family": "lin-floor",
+  "b": 4,
+  "q": 10,
+  "scope": "global"
+ },
+ {
+  "id": "lin-floor-q25-b4",
+  "family": "lin-floor",
+  "b": 4,
+  "q": 25,
+  "scope": "global"
+ },
+ {
+  "id": "log-q0-b4",
+  "family": "log",
+  "b": 4,
+  "q": 0,
+  "scope": "global"
+ },
+ {
+  "id": "log-q0p1-b4",
+  "family": "log",
+  "b": 4,
+  "q": 0.1,
+  "scope": "global"
+ },
+ {
+  "id": "log-q1-b4",
+  "family": "log",
+  "b": 4,
+  "q": 1,
+  "scope": "global"
+ },
+ {
+  "id": "log-q5-b4",
+  "family": "log",
+  "b": 4,
+  "q": 5,
+  "scope": "global"
+ },
+ {
+  "id": "log-q10-b4",
+  "family": "log",
+  "b": 4,
+  "q": 10,
+  "scope": "global"
+ },
+ {
+  "id": "log-q25-b4",
+  "family": "log",
+  "b": 4,
+  "q": 25,
+  "scope": "global"
+ },
+ {
+  "id": "kmeans-p0-b4",
+  "family": "kmeans",
+  "b": 4,
+  "p": 0,
+  "scope": "global"
+ },
+ {
+  "id": "kmeans-p1-b4",
+  "family": "kmeans",
+  "b": 4,
+  "p": 1,
+  "scope": "global"
+ },
+ {
+  "id": "kmeans-p2-b4",
+  "family": "kmeans",
+  "b": 4,
+  "p": 2,
+  "scope": "global"
+ },
+ {
+  "id": "quantile-b4",
+  "family": "quantile",
+  "b": 4,
+  "scope": "global"
+ },
+ {
+  "id": "lin-pt-b4",
+  "family": "lin-raw",
+  "b": 4,
+  "scope": "per-term"
+ },
+ {
+  "id": "kmeans-pt-p0-b4",
+  "family": "kmeans",
+  "b": 4,
+  "p": 0,
+  "scope": "per-term"
+ },
+ {
+  "id": "kmeans-pt-p1-b4",
+  "family": "kmeans",
+  "b": 4,
+  "p": 1,
+  "scope": "per-term"
+ },
+ {
+  "id": "kmeans-pt-p2-b4",
+  "family": "kmeans",
+  "b": 4,
+  "p": 2,
+  "scope": "per-term"
+ },
+ {
+  "id": "kmeans-pt-p1-fx-b4",
+  "family": "kmeans",
+  "b": 4,
+  "p": 1,
+  "scope": "per-term",
+  "pt_min_df": 65536
+ },
+ {
+  "id": "quantile-pt-b4",
+  "family": "quantile",
+  "b": 4,
+  "scope": "per-term"
+ },
+ {
+  "id": "lin-raw-b3",
+  "family": "lin-raw",
+  "b": 3,
+  "scope": "global"
+ },
+ {
+  "id": "lin-floor-q0p1-b3",
+  "family": "lin-floor",
+  "b": 3,
+  "q": 0.1,
+  "scope": "global"
+ },
+ {
+  "id": "lin-floor-q1-b3",
+  "family": "lin-floor",
+  "b": 3,
+  "q": 1,
+  "scope": "global"
+ },
+ {
+  "id": "lin-floor-q5-b3",
+  "family": "lin-floor",
+  "b": 3,
+  "q": 5,
+  "scope": "global"
+ },
+ {
+  "id": "lin-floor-q10-b3",
+  "family": "lin-floor",
+  "b": 3,
+  "q": 10,
+  "scope": "global"
+ },
+ {
+  "id": "lin-floor-q25-b3",
+  "family": "lin-floor",
+  "b": 3,
+  "q": 25,
+  "scope": "global"
+ },
+ {
+  "id": "log-q0-b3",
+  "family": "log",
+  "b": 3,
+  "q": 0,
+  "scope": "global"
+ },
+ {
+  "id": "log-q0p1-b3",
+  "family": "log",
+  "b": 3,
+  "q": 0.1,
+  "scope": "global"
+ },
+ {
+  "id": "log-q1-b3",
+  "family": "log",
+  "b": 3,
+  "q": 1,
+  "scope": "global"
+ },
+ {
+  "id": "log-q5-b3",
+  "family": "log",
+  "b": 3,
+  "q": 5,
+  "scope": "global"
+ },
+ {
+  "id": "log-q10-b3",
+  "family": "log",
+  "b": 3,
+  "q": 10,
+  "scope": "global"
+ },
+ {
+  "id": "log-q25-b3",
+  "family": "log",
+  "b": 3,
+  "q": 25,
+  "scope": "global"
+ },
+ {
+  "id": "kmeans-p0-b3",
+  "family": "kmeans",
+  "b": 3,
+  "p": 0,
+  "scope": "global"
+ },
+ {
+  "id": "kmeans-p1-b3",
+  "family": "kmeans",
+  "b": 3,
+  "p": 1,
+  "scope": "global"
+ },
+ {
+  "id": "kmeans-p2-b3",
+  "family": "kmeans",
+  "b": 3,
+  "p": 2,
+  "scope": "global"
+ },
+ {
+  "id": "quantile-b3",
+  "family": "quantile",
+  "b": 3,
+  "scope": "global"
+ },
+ {
+  "id": "lin-pt-b3",
+  "family": "lin-raw",
+  "b": 3,
+  "scope": "per-term"
+ },
+ {
+  "id": "kmeans-pt-p0-b3",
+  "family": "kmeans",
+  "b": 3,
+  "p": 0,
+  "scope": "per-term"
+ },
+ {
+  "id": "kmeans-pt-p1-b3",
+  "family": "kmeans",
+  "b": 3,
+  "p": 1,
+  "scope": "per-term"
+ },
+ {
+  "id": "kmeans-pt-p2-b3",
+  "family": "kmeans",
+  "b": 3,
+  "p": 2,
+  "scope": "per-term"
+ },
+ {
+  "id": "kmeans-pt-p1-fx-b3",
+  "family": "kmeans",
+  "b": 3,
+  "p": 1,
+  "scope": "per-term",
+  "pt_min_df": 65536
+ },
+ {
+  "id": "quantile-pt-b3",
+  "family": "quantile",
+  "b": 3,
+  "scope": "per-term"
+ }
+]
