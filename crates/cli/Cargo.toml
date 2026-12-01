@@ -16,6 +16,7 @@ common.workspace = true
 index.workspace = true
 ingest.workspace = true
 profiler.workspace = true
+quantize.workspace = true
 query.workspace = true
 rayon.workspace = true
 serde.workspace = true

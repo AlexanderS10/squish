@@ -5,11 +5,13 @@
 //! ```text
 //! lsr build splade|deepimpact|bm25 ...   # ingest + invert + save .rinv (+ .vocab, .meta.json)
 //! lsr search --index X.rinv --format splade-bin|pretokenized|text --queries Q --run-name N --out R
+//!            [--qid-list FILE]
 //! lsr check-gt --run R --groundtruth G --doc-ids D --qids Q
 //! lsr stats --index X.rinv
 //! lsr profile global  --index X.rinv --model M
 //! lsr profile terms   --index X.rinv --model M [--format F --queries Q [--qids I] [--run R]]
 //! lsr profile compare --bm25 A.rinv --deepimpact B.rinv --splade C.rinv [--terms a,b]
+//! lsr quant sweep --index X.rinv --model M --configs C.json --set name=..,format=..,queries=.. ...
 //! ```
 //!
 //! Always run with `cargo run --release -p cli -- ...` (or `target/release/lsr`).
@@ -17,13 +19,15 @@
 #![forbid(unsafe_code)]
 
 mod profile;
+mod quant;
+mod sha256;
 
 use anyhow::{Context, Result, bail, ensure};
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use common::{QuerySet, Vocab, npy, peak_rss_bytes, trec};
 use index::{DropCounts, IndexMeta, IndexStats, InvertedIndex, rinv};
 use serde::Serialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -59,6 +63,9 @@ enum Cmd {
     /// Phase 1 diagnostics (impact distributions, list shapes, term case studies).
     #[command(subcommand)]
     Profile(profile::ProfileCmd),
+    /// Phase 2 impact quantization sweep.
+    #[command(subcommand)]
+    Quant(quant::QuantCmd),
 }
 
 #[derive(Subcommand)]
@@ -117,6 +124,10 @@ struct SearchArgs {
     /// queries_ids.npy (required for --format splade-bin).
     #[arg(long)]
     qids: Option<PathBuf>,
+    /// Restrict the query set to the qids listed in this file (one per line). The query set's
+    /// own order is kept; a listed qid that is not in the set is an error.
+    #[arg(long)]
+    qid_list: Option<PathBuf>,
     #[arg(long, default_value_t = 1000)]
     k: usize,
     #[arg(long)]
@@ -313,12 +324,65 @@ fn load_vocab_sidecar(index_path: &Path) -> Result<Vocab> {
     Vocab::load(&rinv::vocab_path(index_path))
 }
 
+/// Reads the qids of a `--qid-list` file: one per line, surrounding whitespace trimmed, blank
+/// lines ignored.
+fn read_qid_list(path: &Path) -> Result<Vec<String>> {
+    let text = std::fs::read_to_string(path).with_context(|| format!("read qid list {path:?}"))?;
+    let list: Vec<String> = text
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .map(str::to_owned)
+        .collect();
+    ensure!(!list.is_empty(), "qid list {path:?} is empty");
+    Ok(list)
+}
+
+/// Errors on a repeated qid (a query set must identify its queries uniquely).
+fn ensure_unique_qids(qs: &QuerySet, what: &Path) -> Result<()> {
+    let mut seen: HashSet<&str> = HashSet::with_capacity(qs.qids.len());
+    for q in &qs.qids {
+        ensure!(seen.insert(q.as_str()), "duplicate qid {q:?} in {what:?}");
+    }
+    Ok(())
+}
+
+/// Restricts `qs` to the qids in `wanted`, **keeping the query set's order**. Errors (naming a
+/// few offenders) if any wanted qid is not in the set.
+fn restrict_to_qids(qs: QuerySet, wanted: &[String]) -> Result<QuerySet> {
+    let want: HashSet<&str> = wanted.iter().map(String::as_str).collect();
+    let have: HashSet<&str> = qs.qids.iter().map(String::as_str).collect();
+    let mut missing: Vec<&str> = want.difference(&have).copied().collect();
+    if !missing.is_empty() {
+        missing.sort_unstable();
+        let shown: Vec<&str> = missing.iter().copied().take(5).collect();
+        bail!(
+            "{} qid(s) of the qid list are not in the query set (first: {shown:?})",
+            missing.len()
+        );
+    }
+    let mut out = QuerySet::new();
+    out.qids.reserve(want.len());
+    out.terms.reserve(want.len());
+    for (qid, terms) in qs.qids.into_iter().zip(qs.terms) {
+        if want.contains(qid.as_str()) {
+            out.qids.push(qid);
+            out.terms.push(terms);
+        }
+    }
+    ensure!(!out.is_empty(), "the qid list selects no queries");
+    Ok(out)
+}
+
 /// Reads a query file in `format` and maps it to the term ids of the index at `index_path`
-/// (which has `num_terms` terms).
+/// (which has `num_terms` terms). Duplicate qids are an error. With `qid_list`, the set is then
+/// restricted to those qids (in the set's own order; the returned load statistics still describe
+/// the whole file); an empty list or an empty result is an error.
 fn load_queries(
     format: QFormat,
     queries_path: &Path,
     qids: Option<&Path>,
+    qid_list: Option<&Path>,
     index_path: &Path,
     num_terms: u32,
 ) -> Result<(QuerySet, ingest::queries::QueryLoadStats)> {
@@ -346,6 +410,12 @@ fn load_queries(
             )?
         }
     };
+    ensure_unique_qids(&queries, queries_path)?;
+    let queries = match qid_list {
+        Some(p) => restrict_to_qids(queries, &read_qid_list(p)?)
+            .with_context(|| format!("qid list {p:?} vs queries {queries_path:?}"))?,
+        None => queries,
+    };
     if let Some(m) = queries.max_term() {
         ensure!(
             m < num_terms,
@@ -371,6 +441,7 @@ fn search(a: SearchArgs) -> Result<()> {
         a.format,
         &a.queries,
         a.qids.as_deref(),
+        a.qid_list.as_deref(),
         &a.index,
         idx.num_terms(),
     )?;
@@ -470,5 +541,90 @@ fn main() -> Result<()> {
         Cmd::CheckGt(a) => check_gt(a),
         Cmd::Stats { index } => stats(&index),
         Cmd::Profile(p) => profile::run(p),
+        Cmd::Quant(q) => quant::run(q),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use common::tmp::TempDir;
+
+    /// Writes a 4-query Seismic file (qids "10", "20", "30", "40") and returns its paths.
+    fn fixture(dir: &TempDir) -> (PathBuf, PathBuf) {
+        let rows = vec![
+            (vec![1u32], vec![1.0f32]),
+            (vec![2], vec![1.0]),
+            (vec![3], vec![1.0]),
+            (vec![4], vec![1.0]),
+        ];
+        let bin = dir.path().join("q.bin");
+        let ids = dir.path().join("q_ids.npy");
+        std::fs::write(&bin, ingest::seismic::encode_seismic(&rows)).unwrap();
+        std::fs::write(&ids, npy::encode_unicode_1d(&["10", "20", "30", "40"], 4)).unwrap();
+        (bin, ids)
+    }
+
+    #[test]
+    fn qid_list_keeps_the_query_sets_order_and_rejects_missing_qids() {
+        let dir = TempDir::new("qidlist");
+        let (bin, ids) = fixture(&dir);
+        let idx = dir.path().join("unused.rinv");
+
+        // The list is in a different order, has blank lines, CRLF, a duplicate: the *set's*
+        // order wins.
+        let list = dir.path().join("list.txt");
+        std::fs::write(&list, "40\r\n\n 10 \n40\n").unwrap();
+        let (qs, st) =
+            load_queries(QFormat::SpladeBin, &bin, Some(&ids), Some(&list), &idx, 100).unwrap();
+        assert_eq!(qs.qids, ["10", "40"]);
+        assert_eq!(qs.terms[0], vec![(1, 1.0)]);
+        assert_eq!(qs.terms[1], vec![(4, 1.0)]);
+        assert_eq!(st.total_terms, 4); // statistics describe the whole file
+
+        // Without a list nothing changes.
+        let (all, _) = load_queries(QFormat::SpladeBin, &bin, Some(&ids), None, &idx, 100).unwrap();
+        assert_eq!(all.qids, ["10", "20", "30", "40"]);
+
+        // A listed qid that is not in the set is an error that names it.
+        std::fs::write(&list, "10\n99\n").unwrap();
+        let err =
+            load_queries(QFormat::SpladeBin, &bin, Some(&ids), Some(&list), &idx, 100).unwrap_err();
+        assert!(format!("{err:#}").contains("99"), "{err:#}");
+
+        // An empty list is an error, not an empty query set.
+        std::fs::write(&list, "\n \n").unwrap();
+        let err =
+            load_queries(QFormat::SpladeBin, &bin, Some(&ids), Some(&list), &idx, 100).unwrap_err();
+        assert!(format!("{err:#}").contains("empty"), "{err:#}");
+    }
+
+    #[test]
+    fn duplicate_qids_are_rejected() {
+        let dir = TempDir::new("dupq");
+        let (bin, _) = fixture(&dir);
+        let ids = dir.path().join("dup_ids.npy");
+        std::fs::write(&ids, npy::encode_unicode_1d(&["10", "20", "10", "40"], 4)).unwrap();
+        let err = load_queries(
+            QFormat::SpladeBin,
+            &bin,
+            Some(&ids),
+            None,
+            &dir.path().join("x.rinv"),
+            100,
+        )
+        .unwrap_err();
+        assert!(format!("{err:#}").contains("duplicate qid"), "{err:#}");
+    }
+
+    #[test]
+    fn restrict_to_qids_is_pure_and_ordered() {
+        let mut qs = QuerySet::new();
+        for q in ["b", "a", "c"] {
+            qs.push(q, [(1, 1.0)]);
+        }
+        let got = restrict_to_qids(qs.clone(), &["c".into(), "b".into()]).unwrap();
+        assert_eq!(got.qids, ["b", "c"]);
+        assert!(restrict_to_qids(qs, &["z".into()]).is_err());
     }
 }

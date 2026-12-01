@@ -158,8 +158,14 @@ fn run_terms(a: TermsArgs) -> Result<()> {
     let vocab = load_vocab_sidecar(&m.index)?;
     let input = match (a.format, &a.queries) {
         (Some(format), Some(path)) => {
-            let (queries, stats) =
-                load_queries(format, path, a.qids.as_deref(), &m.index, idx.num_terms())?;
+            let (queries, stats) = load_queries(
+                format,
+                path,
+                a.qids.as_deref(),
+                None,
+                &m.index,
+                idx.num_terms(),
+            )?;
             let run = match &a.run {
                 Some(p) => Some((
                     p.display().to_string(),
