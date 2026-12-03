@@ -12,13 +12,14 @@
 //! id, every weight is finite and `> 0` (zero weights are never stored), and
 //! `offsets[V] == docids.len() == weights.len()`.
 //!
-//! Unsafe code lives only in [`inverted`] (disjoint parallel scatter), each block with a
-//! `SAFETY:` comment; [`grid`] contains none.
+//! The compressed [`lsx`] format uses [`bitpack`] for its posting blocks.
 #![deny(unsafe_code)]
 
+pub mod bitpack;
 pub mod forward;
 pub mod grid;
 pub mod inverted;
+pub mod lsx;
 pub mod rinv;
 pub mod stats;
 

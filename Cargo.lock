@@ -213,7 +213,9 @@ dependencies = [
  "anyhow",
  "bytemuck",
  "common",
+ "memmap2",
  "rayon",
+ "rustc-hash",
  "serde",
  "serde_json",
 ]
