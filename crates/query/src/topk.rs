@@ -1,45 +1,90 @@
 //! Bounded top-k selection shared by every scorer.
 //!
-//! [`TopK`] keeps the `k` best candidates under [`common::rank_cmp`] (score descending, exact
-//! ties by decimal docno string descending, i.e. `trec_eval`'s order). That order is a strict
-//! total order on distinct documents, so the kept set and the sorted output do **not** depend on
-//! the order in which candidates are offered: the exhaustive scan, the batched scorer's
-//! touched-document pass and the reference scorer all produce identical lists. Ties are decided
-//! by [`common::docno_lex_key`], an integer whose order equals the docno string order.
+//! [`TopKOf`] keeps the `k` best candidates under [`common::rank_cmp`]'s rule (score descending,
+//! exact ties by decimal docno string descending, i.e. `trec_eval`'s order). That order is a
+//! strict total order on distinct documents, so the kept set and the sorted output do **not**
+//! depend on the order in which candidates are offered: the exhaustive scan, the batched scorer's
+//! touched-document pass, the reference scorer and MaxScore all produce identical lists. Ties are
+//! decided by [`common::docno_lex_key`], an integer whose order equals the docno string order.
+//!
+//! The collector is generic over the score type ([`RankScore`]): `f32` for the float scorers
+//! ([`TopK`], Phases 0-2) and `u32` for the fixed-point scorers of Phase 3 ([`TopKU32`]), whose
+//! integer scores must never pass through `f32` (it merges integers above `2^24`).
 
 use common::{DocId, ScoredDoc, docno_lex_key, rank_cmp};
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
+use std::fmt::Debug;
 
-/// Heap entry in `rank_cmp` order (`Less` ranks earlier), so the max-heap root is the *worst*
-/// kept document. `key` is [`docno_lex_key`] of `doc`: score ties compare as one integer.
+/// A score type the collector can rank: a total order, a zero, and "competes" (`> 0`).
+pub trait RankScore: Copy + Debug + PartialEq {
+    /// The "untouched document" score; the threshold of a collector that is not yet full.
+    const ZERO: Self;
+    /// Total order on scores (`f32::total_cmp` for floats).
+    fn cmp_score(&self, other: &Self) -> Ordering;
+    /// `true` iff the score may compete: `> 0` and not NaN.
+    fn competes(&self) -> bool;
+}
+
+impl RankScore for f32 {
+    const ZERO: Self = 0.0;
+    #[inline]
+    fn cmp_score(&self, other: &Self) -> Ordering {
+        self.total_cmp(other)
+    }
+    #[inline]
+    fn competes(&self) -> bool {
+        *self > 0.0
+    }
+}
+
+impl RankScore for u32 {
+    const ZERO: Self = 0;
+    #[inline]
+    fn cmp_score(&self, other: &Self) -> Ordering {
+        self.cmp(other)
+    }
+    #[inline]
+    fn competes(&self) -> bool {
+        *self > 0
+    }
+}
+
+/// A document with an exact fixed-point (integer) score (see `query::fixed`).
+pub type IntScored = ScoredDoc<u32>;
+
+/// [`rank_cmp`] for integer scores: score descending, then docno string descending.
+pub fn rank_cmp_u32(a: &IntScored, b: &IntScored) -> Ordering {
+    b.score
+        .cmp(&a.score)
+        .then_with(|| docno_lex_key(b.doc).cmp(&docno_lex_key(a.doc)))
+}
+
+/// Heap entry in rank order (`Less` ranks earlier), so the max-heap root is the *worst* kept
+/// document. `key` is [`docno_lex_key`] of `doc`: score ties compare as one integer.
 #[derive(Clone, Copy)]
-struct Ranked {
-    score: f32,
+struct Ranked<S> {
+    score: S,
     key: u64,
     doc: DocId,
 }
 
-impl PartialEq for Ranked {
+impl<S: RankScore> PartialEq for Ranked<S> {
     fn eq(&self, o: &Self) -> bool {
         self.cmp(o) == Ordering::Equal
     }
 }
-impl Eq for Ranked {}
-impl PartialOrd for Ranked {
+impl<S: RankScore> Eq for Ranked<S> {}
+impl<S: RankScore> PartialOrd for Ranked<S> {
     fn partial_cmp(&self, o: &Self) -> Option<Ordering> {
         Some(self.cmp(o))
     }
 }
-impl Ord for Ranked {
-    /// Equal to [`rank_cmp`] on the corresponding [`ScoredDoc`]s.
+impl<S: RankScore> Ord for Ranked<S> {
+    /// Equal to [`rank_cmp`] on the corresponding documents.
     fn cmp(&self, o: &Self) -> Ordering {
-        debug_assert!(
-            !self.score.is_nan() && !o.score.is_nan(),
-            "NaN score in ranking"
-        );
         o.score
-            .total_cmp(&self.score)
+            .cmp_score(&self.score)
             .then_with(|| o.key.cmp(&self.key))
     }
 }
@@ -47,53 +92,58 @@ impl Ord for Ranked {
 /// Upper bound on the heap's initial capacity (a huge `k` must not preallocate gigabytes).
 const MAX_PREALLOC: usize = 1 << 16;
 
-/// Push-based bounded top-`k` collector.
-pub struct TopK {
+/// Push-based bounded top-`k` collector, generic over the score type.
+pub struct TopKOf<S: RankScore> {
     k: usize,
-    heap: BinaryHeap<Ranked>,
+    heap: BinaryHeap<Ranked<S>>,
     /// Once the heap is full: the score of its worst entry. Candidates with a smaller score can
     /// never enter (equal scores still can, by the docno tie rule).
-    thr: f32,
+    thr: S,
 }
 
-impl TopK {
+/// The `f32` collector of Phases 0-2.
+pub type TopK = TopKOf<f32>;
+/// The fixed-point collector of Phase 3.
+pub type TopKU32 = TopKOf<u32>;
+
+impl<S: RankScore> TopKOf<S> {
     /// An empty collector for the `k` best candidates. `k = 0` keeps nothing and allocates
     /// nothing; the heap grows on demand up to `k` entries.
     pub fn new(k: usize) -> Self {
         Self {
             k,
             heap: BinaryHeap::with_capacity(k.min(MAX_PREALLOC)),
-            thr: 0.0,
+            thr: S::ZERO,
         }
     }
 
-    /// Offers one candidate. Only scores `> 0` compete (zero means "document not touched");
-    /// NaN never enters. Cheap float comparisons come before the heap operations.
+    /// Offers one candidate. Only competing scores (`> 0`, not NaN) enter. Cheap score
+    /// comparisons come before the heap operations.
     #[inline]
-    pub fn offer(&mut self, doc: DocId, score: f32) {
-        if self.k == 0 || !(score > 0.0 && score >= self.thr) {
+    pub fn offer(&mut self, doc: DocId, score: S) {
+        if !self.would_consider(score) {
             return;
         }
         self.offer_keyed(doc, score, docno_lex_key(doc));
     }
 
-    /// `true` if a candidate with this score could enter ([`TopK::offer`]'s cheap first test):
-    /// `k > 0`, `score > 0` and `score >=` the current threshold. Callers that want to compute
+    /// `true` if a candidate with this score could enter ([`TopKOf::offer`]'s cheap first test):
+    /// `k > 0`, the score competes and is `>=` the current threshold. Callers that want to compute
     /// the docno key lazily ask this first; it never changes which candidates are kept.
     #[inline]
-    pub fn would_consider(&self, score: f32) -> bool {
-        self.k != 0 && score > 0.0 && score >= self.thr
+    pub fn would_consider(&self, score: S) -> bool {
+        self.k != 0 && score.competes() && score.cmp_score(&self.thr) != Ordering::Less
     }
 
-    /// [`TopK::offer`] with the caller-computed `key == docno_lex_key(doc)` (callers that offer
+    /// [`TopKOf::offer`] with the caller-computed `key == docno_lex_key(doc)` (callers that offer
     /// the same document to several collectors compute the key once).
     ///
     /// Contract: `key` MUST equal `docno_lex_key(doc)`. Debug builds assert it; release builds
     /// trust the caller, and a wrong key silently corrupts tie order (never memory safety).
     #[inline]
-    pub fn offer_keyed(&mut self, doc: DocId, score: f32, key: u64) {
+    pub fn offer_keyed(&mut self, doc: DocId, score: S, key: u64) {
         debug_assert_eq!(key, docno_lex_key(doc));
-        if self.k == 0 || !(score > 0.0 && score >= self.thr) {
+        if !self.would_consider(score) {
             return;
         }
         let cand = Ranked { score, key, doc };
@@ -110,8 +160,23 @@ impl TopK {
     }
 
     /// Score of the worst kept candidate (the heap root).
-    fn worst_score(&self) -> f32 {
+    fn worst_score(&self) -> S {
         self.heap.peek().expect("heap is non-empty").score
+    }
+
+    /// The admission threshold once the collector is full (`Some(worst kept score)`), else
+    /// `None`: a candidate scoring strictly below it can never enter, one scoring equal to it
+    /// still can (docno tie rule). MaxScore prunes only bounds strictly below this value.
+    #[inline]
+    pub fn full_threshold(&self) -> Option<S> {
+        (self.k != 0 && self.heap.len() == self.k).then_some(self.thr)
+    }
+
+    /// Empties the collector and sets a new `k`, keeping the heap's allocation (per-query reuse).
+    pub fn reset(&mut self, k: usize) {
+        self.k = k;
+        self.heap.clear();
+        self.thr = S::ZERO;
     }
 
     /// Number of candidates currently kept.
@@ -124,6 +189,15 @@ impl TopK {
         self.heap.is_empty()
     }
 
+    /// The kept `(doc, score)` pairs sorted best first, in an exactly sized vector.
+    pub fn into_sorted_pairs(self) -> Vec<(DocId, S)> {
+        let mut v: Vec<Ranked<S>> = self.heap.into_vec();
+        v.sort_unstable();
+        v.into_iter().map(|r| (r.doc, r.score)).collect()
+    }
+}
+
+impl TopKOf<f32> {
     /// The kept candidates sorted by `rank_cmp` (best first), in an exactly sized vector.
     pub fn into_sorted(self) -> Vec<ScoredDoc> {
         let mut v: Vec<ScoredDoc> = Vec::with_capacity(self.heap.len());
@@ -132,6 +206,35 @@ impl TopK {
             score: r.score,
         }));
         v.sort_by(rank_cmp);
+        v
+    }
+}
+
+impl TopKOf<u32> {
+    /// Like [`TopKOf::into_sorted`] but keeps the collector (and its heap allocation) for reuse;
+    /// the collector is left empty.
+    pub fn take_sorted(&mut self) -> Vec<IntScored> {
+        let mut v: Vec<Ranked<u32>> = Vec::with_capacity(self.heap.len());
+        v.extend(self.heap.drain());
+        // Ranked's order is the rank order (score desc, docno key desc), keys already cached.
+        v.sort_unstable();
+        self.thr = 0;
+        v.into_iter()
+            .map(|r| IntScored {
+                doc: r.doc,
+                score: r.score,
+            })
+            .collect()
+    }
+
+    /// The kept candidates sorted by [`rank_cmp_u32`] (best first), in an exactly sized vector.
+    pub fn into_sorted(self) -> Vec<IntScored> {
+        let mut v: Vec<IntScored> = Vec::with_capacity(self.heap.len());
+        v.extend(self.heap.into_iter().map(|r| IntScored {
+            doc: r.doc,
+            score: r.score,
+        }));
+        v.sort_by(rank_cmp_u32);
         v
     }
 }
@@ -286,5 +389,49 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn u32_collector_matches_sort_including_scores_above_2_pow_24() {
+        let mut x = 0xDEAD_BEEF_1234_5678u64;
+        let base = 1u32 << 24;
+        // Scores straddle 2^24 with many exact ties and many +1 neighbours that f32 would merge.
+        let cands: Vec<(u32, u32)> = (0..500u32)
+            .map(|d| (d * 13 + 3, base + (xorshift(&mut x) % 4) as u32))
+            .chain([(7, 0u32), (8, 0)])
+            .collect();
+        assert_eq!(
+            (base as f32),
+            ((base + 1) as f32),
+            "the f32 merge this guards against"
+        );
+        for k in [0usize, 1, 5, 64, 499, 1000] {
+            let mut want: Vec<IntScored> = cands
+                .iter()
+                .filter(|c| c.1 > 0)
+                .map(|&(doc, score)| IntScored { doc, score })
+                .collect();
+            want.sort_by(rank_cmp_u32);
+            want.truncate(k);
+            let mut t = TopKU32::new(k);
+            for &(d, s) in cands.iter().rev() {
+                t.offer(d, s);
+            }
+            if k > 0 && want.len() == k {
+                assert_eq!(t.full_threshold(), Some(want[k - 1].score));
+            } else {
+                assert_eq!(t.full_threshold(), None);
+            }
+            assert_eq!(t.into_sorted(), want, "k={k}");
+        }
+        // rank_cmp_u32 agrees with rank_cmp where f32 is exact.
+        let a = IntScored { doc: 9, score: 5 };
+        let b = IntScored { doc: 10, score: 5 };
+        let fa = ScoredDoc { doc: 9, score: 5.0 };
+        let fb = ScoredDoc {
+            doc: 10,
+            score: 5.0,
+        };
+        assert_eq!(rank_cmp_u32(&a, &b), rank_cmp(&fa, &fb));
     }
 }
