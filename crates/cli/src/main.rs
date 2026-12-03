@@ -18,6 +18,9 @@
 
 #![forbid(unsafe_code)]
 
+mod lsx;
+mod lsx_clip;
+mod lsx_query;
 mod profile;
 mod quant;
 mod sha256;
@@ -66,6 +69,9 @@ enum Cmd {
     /// Phase 2 impact quantization sweep.
     #[command(subcommand)]
     Quant(quant::QuantCmd),
+    /// Build and verify compressed posting-block indexes.
+    #[command(subcommand)]
+    Lsx(lsx::LsxCmd),
 }
 
 #[derive(Subcommand)]
@@ -542,6 +548,7 @@ fn main() -> Result<()> {
         Cmd::Stats { index } => stats(&index),
         Cmd::Profile(p) => profile::run(p),
         Cmd::Quant(q) => quant::run(q),
+        Cmd::Lsx(l) => lsx::run(l),
     }
 }
 
