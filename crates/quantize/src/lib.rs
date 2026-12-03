@@ -20,11 +20,13 @@
 //! any output, so results are bitwise reproducible across runs and thread counts.
 #![forbid(unsafe_code)]
 
+pub mod clip;
 pub mod codebook;
 pub mod config;
 pub mod error;
 pub mod fit;
 pub mod hist;
+pub mod materialize;
 pub mod space;
 
 #[cfg(test)]

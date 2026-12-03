@@ -29,97 +29,20 @@
 use crate::config::TermCodebooks;
 use crate::hist::Hist;
 use anyhow::{Result, ensure};
-use common::{DocId, TermId};
+use common::TermId;
 use index::{GridIndex, term_groups};
 use rayon::prelude::*;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
-/// Default posting-block length.
-pub const DEFAULT_BLOCK: usize = 128;
-/// Block lengths reported for docIDs / directory.
-pub const BLOCK_SIZES: [usize; 3] = [64, 128, 256];
-/// Bytes of the file header.
-pub const HEADER_BYTES: u64 = 64;
-/// Alignment of the sections that precede the postings section.
-pub const SECTION_ALIGN: u64 = 8;
-/// Directory entry of the fixed-width variant (`last_docid u32`, `offset u32`, `w_d u8`).
-pub const DIR_ENTRY_FIXED: u64 = 9;
-/// Directory entry of the adaptive variant (adds `w_c u8`).
-pub const DIR_ENTRY_ADAPTIVE: u64 = 10;
-/// Lexicon entry (`offset u64`, `df u32`, `max f32`).
-pub const LEXICON_ENTRY_BYTES: u64 = 16;
-/// One `u32` rank sample per this many terms in the local-codebook map.
-pub const CB_MAP_SAMPLE_EVERY: u64 = 512;
-
-/// Number of bits needed to represent `x` (`bits(0) = 0`, `bits(1) = 1`, `bits(255) = 8`).
-pub fn bits(x: u32) -> u32 {
-    32 - x.leading_zeros()
-}
-
-/// `ceil(n * width / 8)`: bytes of `n` packed values of `width` bits.
-pub fn payload_bytes(n: usize, width: u32) -> u64 {
-    (n as u64 * width as u64).div_ceil(8)
-}
-
-/// Number of blocks of a list of `df` postings (`ceil(df / block)`).
-pub fn num_blocks(df: u64, block: usize) -> u64 {
-    df.div_ceil(block as u64)
-}
-
-/// Bit width of the docID gap payload of one block: `bits(max gap)`, where the first gap is
-/// measured from `prev_last` (the previous block's last docID) or from `-1` when `None`.
-/// `docs` must be strictly ascending and, if `prev_last` is given, greater than it.
-pub fn block_docid_width(prev_last: Option<DocId>, docs: &[DocId]) -> u32 {
-    let mut prev = prev_last.map_or(-1i64, |p| p as i64);
-    let mut max_gap = 0u64;
-    for &d in docs {
-        let gap = d as i64 - prev - 1;
-        debug_assert!(gap >= 0, "docids not strictly ascending");
-        max_gap = max_gap.max(gap as u64);
-        prev = d as i64;
-    }
-    bits(max_gap as u32)
-}
-
-/// Payload bytes of one block of `n` postings: docID gaps at `w_d` bits plus impacts at `w_c`
-/// bits (the directory entry is priced separately).
-pub fn block_bytes(n: usize, w_d: u32, w_c: u32) -> u64 {
-    payload_bytes(n, w_d) + payload_bytes(n, w_c)
-}
-
-/// Directory bytes of `blocks` blocks (9 bytes each, 10 for the adaptive variant).
-pub fn directory_bytes(blocks: u64, adaptive: bool) -> u64 {
-    blocks
-        * if adaptive {
-            DIR_ENTRY_ADAPTIVE
-        } else {
-            DIR_ENTRY_FIXED
-        }
-}
+pub use index::lsx::{
+    BLOCK_SIZES, CB_MAP_SAMPLE_EVERY, DEFAULT_BLOCK, DIR_ENTRY_ADAPTIVE, DIR_ENTRY_FIXED,
+    HEADER_BYTES, LEXICON_ENTRY_BYTES, SECTION_ALIGN, bits, block_bytes, block_docid_width,
+    cb_map_bytes, directory_bytes, header_bytes, lexicon_bytes, num_blocks, payload_bytes,
+};
 
 /// Fixed width of native-grid codes: `ceil(log2(distinct))` (0 for a single value).
 pub fn native_width(global_distinct: usize) -> u32 {
     bits(global_distinct.saturating_sub(1) as u32)
-}
-
-/// Lexicon bytes for `num_terms` terms.
-pub fn lexicon_bytes(num_terms: u64) -> u64 {
-    num_terms * LEXICON_ENTRY_BYTES
-}
-
-/// Local-codebook map bytes: bitmap plus one `u32` rank sample per 512 terms.
-pub fn cb_map_bytes(num_terms: u64) -> u64 {
-    num_terms.div_ceil(8) + 4 * num_terms.div_ceil(CB_MAP_SAMPLE_EVERY)
-}
-
-/// Header bytes: [`HEADER_BYTES`] plus the padding after each preceding section (given by its
-/// size) so that the next section is 8-byte aligned.
-pub fn header_bytes(section_sizes: &[u64]) -> u64 {
-    HEADER_BYTES
-        + section_sizes
-            .iter()
-            .map(|&s| (SECTION_ALIGN - s % SECTION_ALIGN) % SECTION_ALIGN)
-            .sum::<u64>()
 }
 
 /// DocID payload and block counts of a grid for one block length (config independent).
@@ -456,7 +379,7 @@ impl Overheads {
 }
 
 /// Every component of an index size (bytes or bits per posting, see [`SpaceReport`]).
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Components<T> {
     /// DocID gap payloads.
     pub docids: T,

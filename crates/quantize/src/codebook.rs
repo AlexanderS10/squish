@@ -177,6 +177,16 @@ impl Codebook {
     }
 }
 
+pub use index::lsx::implied_linear_points;
+
+/// The implied linear codebook of range `r` at `b` bits: [`implied_linear_points`] with the
+/// Phase 2 arithmetic rounded-up midpoint thresholds ([`Midpoint::Arithmetic`]).
+pub fn implied_linear(r: f32, b: u32) -> Result<Codebook> {
+    let mut points = Vec::new();
+    implied_linear_points(r, b, &mut points)?;
+    Codebook::from_points(points, Midpoint::Arithmetic)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -397,6 +407,41 @@ mod tests {
         cb.encode_sorted(&vals, &mut out);
         let want: Vec<u8> = vals.iter().map(|&v| cb.encode(v)).collect();
         assert_eq!(out, want);
+    }
+
+    #[test]
+    fn implied_linear_is_exact_monotone_and_ends_at_r() {
+        for (r, b) in [
+            (1.0f32, 8u32),
+            (0.37, 8),
+            (12.5, 4),
+            (1e-6, 8),
+            (3.0e7, 8),
+            (1.0, 1),
+        ] {
+            let cb = implied_linear(r, b).unwrap();
+            let n = 1usize << b;
+            assert_eq!(cb.num_points(), n);
+            assert_eq!(cb.points[n - 1], r);
+            for (i, &p) in cb.points.iter().enumerate() {
+                let exact = (i + 1) as f64 * r as f64 / n as f64;
+                assert_eq!(p, exact as f32, "r={r} b={b} i={i}");
+                assert!(p > 0.0);
+                assert_eq!(cb.encode(p) as usize, i);
+            }
+            // Arithmetic thresholds: the residual R itself maps to the top code.
+            assert_eq!(cb.encode(r) as usize, n - 1);
+            let mut pts = vec![9.0];
+            implied_linear_points(r, b, &mut pts).unwrap();
+            assert_eq!(pts, cb.points);
+        }
+        assert!(implied_linear(0.0, 8).is_err());
+        assert!(implied_linear(f32::NAN, 8).is_err());
+        assert!(implied_linear(f32::INFINITY, 8).is_err());
+        assert!(implied_linear(1.0, 0).is_err());
+        assert!(implied_linear(1.0, 9).is_err());
+        // Subnormal range: points collapse or hit zero, which must be an error, not a panic.
+        assert!(implied_linear(f32::from_bits(5), 8).is_err());
     }
 
     #[test]
