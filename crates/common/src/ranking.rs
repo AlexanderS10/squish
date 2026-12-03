@@ -10,10 +10,12 @@ use crate::DocId;
 use std::cmp::Ordering;
 
 /// A document with its retrieval score.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct ScoredDoc {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ScoredDoc<S = f32> {
+    /// External passage id.
     pub doc: DocId,
-    pub score: f32,
+    /// Retrieval score in its original arithmetic.
+    pub score: S,
 }
 
 /// Writes the decimal digits of `n` right-aligned into `buf`, returning the used suffix.

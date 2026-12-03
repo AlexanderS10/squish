@@ -99,9 +99,99 @@ pub fn read_trec_run_strict(r: impl BufRead) -> Result<FxHashMap<String, Vec<Sco
     Ok(out)
 }
 
+/// Writes one query's already ranked results with exact decimal integer scores.
+pub fn write_trec_run_u32(
+    w: &mut impl Write,
+    qid: &str,
+    results: &[ScoredDoc<u32>],
+    run_name: &str,
+) -> std::io::Result<()> {
+    for (i, r) in results.iter().enumerate() {
+        writeln!(w, "{qid} Q0 {} {} {} {run_name}", r.doc, i + 1, r.score)?;
+    }
+    Ok(())
+}
+
+/// Reads a six-column integer run in file order. Requires `Q0`, consecutive ranks per
+/// query, and decimal `u32` document ids and scores. The run name is ignored.
+pub fn read_trec_run_u32_strict(r: impl BufRead) -> Result<FxHashMap<String, Vec<ScoredDoc<u32>>>> {
+    let mut out: FxHashMap<String, Vec<ScoredDoc<u32>>> = FxHashMap::default();
+    crate::io::for_each_line(r, |line| {
+        if line.trim().is_empty() {
+            return Ok(());
+        }
+        let mut cols = line.split_whitespace();
+        let (Some(qid), Some("Q0"), Some(doc), Some(rank), Some(score), Some(_), None) = (
+            cols.next(),
+            cols.next(),
+            cols.next(),
+            cols.next(),
+            cols.next(),
+            cols.next(),
+            cols.next(),
+        ) else {
+            bail!("expected six run columns with Q0 in column 2: {line:?}");
+        };
+        let decimal = |s: &str| s.bytes().all(|b| b.is_ascii_digit());
+        anyhow::ensure!(decimal(rank), "non-decimal rank in {line:?}");
+        anyhow::ensure!(decimal(doc), "non-decimal docno in {line:?}");
+        anyhow::ensure!(decimal(score), "non-decimal score in {line:?}");
+        let rank: u32 = rank
+            .parse()
+            .with_context(|| format!("integer rank in {line:?}"))?;
+        let doc: u32 = doc.parse().with_context(|| format!("docno in {line:?}"))?;
+        let score: u32 = score
+            .parse()
+            .with_context(|| format!("u32 score in {line:?}"))?;
+        let results = out.entry(qid.to_owned()).or_default();
+        anyhow::ensure!(
+            rank as usize == results.len() + 1,
+            "out-of-order rank in {line:?}"
+        );
+        results.push(ScoredDoc { doc, score });
+        Ok(())
+    })?;
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn u32_run_round_trips_above_f32_precision() {
+        let results = [
+            ScoredDoc {
+                doc: 42,
+                score: u32::MAX,
+            },
+            ScoredDoc {
+                doc: 10,
+                score: (1 << 24) + 1,
+            },
+            ScoredDoc {
+                doc: 9,
+                score: 1 << 24,
+            },
+            ScoredDoc { doc: 3, score: 0 },
+        ];
+        let mut bytes = Vec::new();
+        write_trec_run_u32(&mut bytes, "q", &results, "run").unwrap();
+        assert_eq!(read_trec_run_u32_strict(&bytes[..]).unwrap()["q"], results);
+        for score in ["16777217.0", "1e1", "-1", "+1", "4294967296", "NaN"] {
+            let line = format!("q Q0 42 1 {score} run\n");
+            assert!(read_trec_run_u32_strict(line.as_bytes()).is_err(), "{line}");
+        }
+        for bad in [
+            "q Q0 42 2 1 run\n",
+            "q Q0 +42 1 1 run\n",
+            "q Q0 42 +1 1 run\n",
+            "q Q9 42 1 1 run\n",
+            "q Q0 42 1 1 run extra\n",
+        ] {
+            assert!(read_trec_run_u32_strict(bad.as_bytes()).is_err(), "{bad}");
+        }
+    }
 
     #[test]
     fn writer_format() {
