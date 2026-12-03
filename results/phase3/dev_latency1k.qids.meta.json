@@ -1,0 +1,7 @@
+{
+  "source": "data/msmarco/queries.dev.small.tsv",
+  "source_sha256": "f4f71fa87b6be4fb968cca2b8f8554c4ebd003e6c3488af3ac1cc5629c3de189",
+  "sha256": "baa062f755a29ea5792d43fa4b68abb0afb25e7de44eb979da1e06236980c9d3",
+  "seed": 13,
+  "count": 1000
+}
