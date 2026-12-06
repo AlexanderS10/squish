@@ -648,6 +648,7 @@ Projected ≈ 18–22 h (SPLADE ≈ 13–15 h). `PRUNE_B=1` deletes the f = 1/16
 - **Bug:** the PRUNE_B cleanup then expanded `"${created_b[@]}"`. On a rerun every B index already existed, so the array was empty, which is an unbound-variable error under `set -u` in bash 3.2.
 - **Consequences:** the 8 SPLADE f16/f256 ablation bases were not pruned. This is only disk space (323 GiB free). followup3 logs the stage as given up, but no data is missing.
 - **Fix (writer: Opus; reviewer: Sonnet, verdict OK):** the cleanup now iterates over every f16/f256 ablation id. It prunes each base whose exhaustive runs are complete for all sets, and logs it to `pruned_b.txt` if it is not already there. It never touches `.hi`, `.meta.json` or f64 bases. The aggregator reads sizes only from `*.meta.json`.
+- **Done (2026-12-03, with the user's approval):** the 8 SPLADE f16/f256 bases were removed by the same rule: exhaustive run, report and per-query file present for dev, DL19 and DL20; `.lsx`, `.lsx.vocab` and `.lsx.verified.json` removed; ids appended to `artifacts/phase3/splade/pruned_b.txt`; `.hi` and every `meta.json` kept.
 - **Install:** the script was replaced atomically (backup at `logs/phase3_run.sh.bak-20261202`) before followup4 reaches DeepImpact clipB, where a retry would otherwise have hit the same error.
 
 **Run incident (13:32, Dec 2): DeepImpact `clipA-lin-raw-b8` INVALID again** (followup4 attempt 1; drift 4.07%).
