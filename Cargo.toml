@@ -7,6 +7,7 @@ members = [
     "crates/query",
     "crates/profiler",
     "crates/quantize",
+    "crates/prune",
     "crates/cli",
 ]
 # NOTE: no `default-members`: `cargo test` / `cargo clippy` / `cargo build` at the root
@@ -38,6 +39,7 @@ index = { path = "crates/index" }
 query = { path = "crates/query" }
 profiler = { path = "crates/profiler" }
 quantize = { path = "crates/quantize" }
+prune = { path = "crates/prune" }
 
 [workspace.lints.clippy]
 all = "warn"

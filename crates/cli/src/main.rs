@@ -22,6 +22,9 @@ mod lsx;
 mod lsx_clip;
 mod lsx_query;
 mod profile;
+mod prune;
+mod prune_meta;
+mod prune_verify;
 mod quant;
 mod sha256;
 
@@ -72,6 +75,9 @@ enum Cmd {
     /// Build and verify compressed posting-block indexes.
     #[command(subcommand)]
     Lsx(lsx::LsxCmd),
+    /// Phase 4 static pruning: train-pt counts, pruned artifact chains, verification.
+    #[command(subcommand)]
+    Prune(prune::PruneCmd),
 }
 
 #[derive(Subcommand)]
@@ -549,6 +555,7 @@ fn main() -> Result<()> {
         Cmd::Profile(p) => profile::run(p),
         Cmd::Quant(q) => quant::run(q),
         Cmd::Lsx(l) => lsx::run(l),
+        Cmd::Prune(p) => prune::run(p),
     }
 }
 

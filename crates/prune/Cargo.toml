@@ -1,0 +1,21 @@
+[package]
+name = "prune"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+common.workspace = true
+index.workspace = true
+quantize.workspace = true
+rayon.workspace = true
+rustc-hash.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

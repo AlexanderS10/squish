@@ -72,20 +72,20 @@ pub(crate) enum QuantCmd {
 #[derive(Clone, Debug, Serialize)]
 pub(crate) struct SetSpec {
     /// Short name (file-name safe): used in output paths and the `set` column.
-    name: String,
-    format: QFormat,
-    queries: PathBuf,
+    pub(crate) name: String,
+    pub(crate) format: QFormat,
+    pub(crate) queries: PathBuf,
     /// `queries_ids.npy` (required for `splade-bin`).
-    qids: Option<PathBuf>,
+    pub(crate) qids: Option<PathBuf>,
     /// Restricts the set to these qids (set order kept).
-    qid_list: Option<PathBuf>,
+    pub(crate) qid_list: Option<PathBuf>,
     /// Stored exact run the identity results must reproduce.
-    oracle: Option<PathBuf>,
+    pub(crate) oracle: Option<PathBuf>,
 }
 
 /// Parses one `--set` value (`key=value` pairs separated by commas; paths must not contain
 /// commas).
-fn parse_set(s: &str) -> std::result::Result<SetSpec, String> {
+pub(crate) fn parse_set(s: &str) -> std::result::Result<SetSpec, String> {
     let mut kv: BTreeMap<&str, &str> = BTreeMap::new();
     for part in s.split(',') {
         let (k, v) = part
@@ -369,7 +369,12 @@ fn overlap(oracle: &Oracle, results: &[SearchResult]) -> (OverlapSummary, PerQue
 // ---------------------------------------------------------------------------------------------
 
 /// Writes per-query `results` as a 6-column TREC run file at `path`.
-fn write_run(path: &Path, qids: &[String], results: &[SearchResult], run_name: &str) -> Result<()> {
+pub(crate) fn write_run(
+    path: &Path,
+    qids: &[String],
+    results: &[SearchResult],
+    run_name: &str,
+) -> Result<()> {
     if let Some(d) = path.parent() {
         std::fs::create_dir_all(d).with_context(|| format!("mkdir {d:?}"))?;
     }

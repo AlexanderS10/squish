@@ -25,6 +25,25 @@ pub enum LsxCmd {
     Search(crate::lsx_query::SearchArgs),
     /// Single-thread latency benchmark (prefault, warm-up, timed passes, counting pass).
     Bench(crate::lsx_query::BenchArgs),
+    /// Print the decoded postings of selected terms as `term  docid  code  point` (read-only).
+    DumpTerms(DumpTermsArgs),
+}
+
+/// Flags for `lsx dump-terms`.
+#[derive(Args)]
+pub struct DumpTermsArgs {
+    /// Serialized index (opened with `LsxIndex::open`).
+    #[arg(long)]
+    lsx: PathBuf,
+    /// File with one term id per line.
+    #[arg(long)]
+    terms: PathBuf,
+    /// Output path: a TSV (`term doc code point_bits`), or with `--binary` little-endian
+    /// `(u32 term, u32 doc)` pairs.
+    #[arg(long)]
+    out: PathBuf,
+    #[arg(long)]
+    binary: bool,
 }
 
 #[derive(Clone, Copy, ValueEnum, Serialize)]
@@ -128,6 +147,7 @@ pub fn run(cmd: LsxCmd) -> Result<()> {
         LsxCmd::Verify(args) => verify(args),
         LsxCmd::Search(args) => crate::lsx_query::search(args),
         LsxCmd::Bench(args) => crate::lsx_query::bench(args),
+        LsxCmd::DumpTerms(args) => dump_terms(&args),
     }
 }
 
@@ -515,6 +535,39 @@ fn build(args: BuildArgs) -> Result<()> {
             eprintln!("[lsx] wrote {}", artifact.meta.display());
         }
     }
+    Ok(())
+}
+
+fn dump_terms(args: &DumpTermsArgs) -> Result<()> {
+    let index = LsxIndex::open(&args.lsx)?;
+    let text = fs::read_to_string(&args.terms).with_context(|| format!("read {:?}", args.terms))?;
+    let mut out = BufWriter::new(File::create_new(&args.out)?);
+    for line in text.lines().filter(|l| !l.trim().is_empty()) {
+        let term: u32 = line
+            .trim()
+            .parse()
+            .with_context(|| format!("bad term id {line:?}"))?;
+        let list = index
+            .list(term)
+            .with_context(|| format!("term {term} outside the index"))?;
+        let points = index.points(term).unwrap_or(&[]);
+        let mut cursor = lsx::ListCursor::<false>::new(list);
+        let mut doc = cursor.advance_block();
+        while doc != u32::MAX {
+            let code = cursor.code().context("positioned cursor without a code")?;
+            let point = points
+                .get(code as usize)
+                .with_context(|| format!("term {term}: code {code} outside its codebook"))?;
+            if args.binary {
+                out.write_all(&term.to_le_bytes())?;
+                out.write_all(&doc.to_le_bytes())?;
+            } else {
+                writeln!(out, "{term}\t{doc}\t{code}\t{:08x}", point.to_bits())?;
+            }
+            doc = cursor.next();
+        }
+    }
+    out.flush()?;
     Ok(())
 }
 

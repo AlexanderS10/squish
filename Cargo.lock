@@ -126,6 +126,7 @@ dependencies = [
  "index",
  "ingest",
  "profiler",
+ "prune",
  "quantize",
  "query",
  "rayon",
@@ -304,6 +305,20 @@ dependencies = [
  "index",
  "ingest",
  "query",
+ "rayon",
+ "rustc-hash",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "prune"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "common",
+ "index",
+ "quantize",
  "rayon",
  "rustc-hash",
  "serde",
