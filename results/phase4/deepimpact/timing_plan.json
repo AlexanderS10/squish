@@ -1,0 +1,147 @@
+{
+ "cells": {
+  "k10-r010": [
+   "U",
+   "pq-a0",
+   "pq-a1",
+   "pq-am1",
+   "pq-df"
+  ],
+  "k10-r020": [
+   "U",
+   "pq-a0",
+   "pq-a1",
+   "pq-am1",
+   "pq-df",
+   "pq-a0c"
+  ],
+  "k10-r030": [
+   "U",
+   "pq-a0",
+   "pq-a1",
+   "pq-am1",
+   "pq-df",
+   "pq-a0c"
+  ],
+  "k10-r050": [
+   "U",
+   "pq-a0",
+   "pq-a1",
+   "pq-am1",
+   "pq-df",
+   "pq-a0c"
+  ],
+  "k10-r075": [
+   "U",
+   "pq-a0",
+   "pq-a1",
+   "pq-am1",
+   "pq-df"
+  ],
+  "k1000-r010": [
+   "U",
+   "pq-a0",
+   "pq-a1",
+   "pq-am1",
+   "pq-df"
+  ],
+  "k1000-r020": [
+   "U",
+   "pq-a0",
+   "pq-a1",
+   "pq-am1",
+   "pq-df",
+   "pq-a0c"
+  ],
+  "k1000-r030": [
+   "U",
+   "pq-a0",
+   "pq-a1",
+   "pq-am1",
+   "pq-df",
+   "pq-a0c"
+  ],
+  "k1000-r050": [
+   "U",
+   "pq-a0",
+   "pq-a1",
+   "pq-am1",
+   "pq-df",
+   "pq-a0c"
+  ],
+  "k1000-r075": [
+   "U",
+   "pq-a0",
+   "pq-a1",
+   "pq-am1",
+   "pq-df"
+  ]
+ },
+ "format": "p4-timing-plan v1",
+ "model": "deepimpact",
+ "params": {
+  "cooldown_s": 60.0,
+  "cost_basis": "every arm costed at the unpruned U latency (conservative upper bound)",
+  "k1000_factor": 2.5,
+  "k1000_factor_note": "ASSUMPTION: the pilot times k=10 only; the k=1000 / k=10 latency ratio is not measured",
+  "open_overhead_s": 15.0,
+  "passes": 2,
+  "prerun_s": 90.0,
+  "queries_per_run": 6980,
+  "warmup": 200
+ },
+ "pilot": {
+  "aggregate_rss_note": "the aggregate stage cannot run on the pilot; its peak is recorded by the full run (rss.jsonl)",
+  "engine_reported_rss_bytes": {
+   "bench_report_max": 1386901504,
+   "build_meta_max": 7019421696,
+   "note": "reporting only: never part of the decision"
+  },
+  "ms_per_query_U_k10": 1.59594525,
+  "peak_rss_bytes": 6429036544,
+  "prefault_s": 0.275755237,
+  "rss_basis": "wrapped-command rows of rss.jsonl only (footprint enforced, rc == 0)",
+  "rss_by_stage": {
+   "bench": 294993920,
+   "build": 6429036544,
+   "search": 536395776,
+   "verify": 3138297856
+  },
+  "rss_decision": "OK",
+  "rss_limit_bytes": 24000000000,
+  "rss_required_stages": [
+   "build",
+   "verify",
+   "search",
+   "bench"
+  ],
+  "rss_rows_above_limit": []
+ },
+ "pilot_inputs_sha256": {
+  "kmeans-pt-p2-b4.B128.fx.ub.k10.p4-k10-r050-20261205T073848-a1-pilot.anchor-end.json": "9367ca88c93169e1fbb5e2843431d21b6691a65e10dc5cc22ef0881ad8c0a0de",
+  "kmeans-pt-p2-b4.B128.fx.ub.k10.p4-k10-r050-20261205T073848-a1-pilot.anchor-start.json": "5b107880c048085dabf3b8b341e46bd3f4170f34663d0d253f88d3711644cd17",
+  "kmeans-pt-p2-b4.B128.fx.ubdf.k10.p4-k10-r050-20261205T073848-a1-pilot.run1.json": "591c5d47d1dcc05c46f7a69476d8c450f198d252d3bca9bc9fab3af6f274bfd7",
+  "kmeans-pt-p2-b4.B128.fx.ubdf.k10.p4-k10-r050-20261205T073848-a1-pilot.run2.json": "94333f6e241559e98ee4a52a3a30c74bedd6562d9eba2fd045f8e54841198478",
+  "prune-pq-a0-r020.kmeans-pt-p2-b4.B128.fx.lsx.meta.json": "d65e5080464831df8022e3ca6527d4420e01dfc702aa318db346405f4d819bc1",
+  "prune-pq-a0-r050.kmeans-pt-p2-b4.B128.fx.lsx.meta.json": "9252a10b144b57c1480a275b6f66d94f00d024a9781adeacf6ef9d253c3d213a",
+  "prune-pq-a0-r050.kmeans-pt-p2-b4.B128.fx.ubdf.k10.p4-k10-r050-20261205T073848-a1-pilot.run1.json": "e414bf99a69e153a0979f3f4c78712f759028acfe5438bdcffc90c90a8e47aaa",
+  "prune-pq-a0-r050.kmeans-pt-p2-b4.B128.fx.ubdf.k10.p4-k10-r050-20261205T073848-a1-pilot.run2.json": "a6f1031eeac1b2286e2f42daa28a651b08be97f0c32f563cb4b2592ffd272b96",
+  "prune-pq-a0-r075.kmeans-pt-p2-b4.B128.fx.lsx.meta.json": "d78c601e32709e7f6de0921fda0d11b52b6c6ba2f84d693b81c9051d80cd78d6",
+  "prune-pq-a1-r020.kmeans-pt-p2-b4.B128.fx.lsx.meta.json": "5389f83246e61bef15cda9f2690def4fefca91895ee99ee3ea906df3a474907e",
+  "prune-pq-a1-r050.kmeans-pt-p2-b4.B128.fx.lsx.meta.json": "45658f9290fe9e17fed71a14b52afcaddd551768dc68f0a583a52a1d3267ddbd",
+  "prune-pq-a1-r050.kmeans-pt-p2-b4.B128.fx.ubdf.k10.p4-k10-r050-20261205T073848-a1-pilot.run1.json": "37aa04a81a2e86586a1ef27fc8a1c88acca5ca59f3e7d483003735bcc3ddbb6e",
+  "prune-pq-a1-r050.kmeans-pt-p2-b4.B128.fx.ubdf.k10.p4-k10-r050-20261205T073848-a1-pilot.run2.json": "cb7125c416f2035e13710bb49444ba123f141b552616426afdcfaef31396f2d2",
+  "prune-pq-a1-r075.kmeans-pt-p2-b4.B128.fx.lsx.meta.json": "1fd6f6df7b0367af6920323ca99bb85accbd921d1717f6f5af0e9291eaa026f1",
+  "rss.jsonl": "0adf8e6a5ce575ce94434692e57d2add68acf020d05d352910d6d8f37c82e448"
+ },
+ "pilot_session": "p4-k10-r050-20261205T073848-a1-pilot",
+ "plan_sha256": "c629b1e22f06a20a82814e174c6c007f549b868fe1aa6e98852503fba3d6fb3d",
+ "projection": {
+  "hours_after_rule": 2.3326927764233334,
+  "hours_before_rule": 2.3326927764233334,
+  "limit_hours": 7.0,
+  "rule": "SPLADE projected latency stage > 7 h: pq-am1 leaves the k=1000 sessions (spec \u00a710)",
+  "rule_applicable": false,
+  "rule_applied": false
+ }
+}

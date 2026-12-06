@@ -1,0 +1,15 @@
+session	kind	k	rho	attempt	status	cause	anchor_drift	reason	valid_now	partial
+p4-k10-r010-20261205T230506-a1	latency	10	10	1	VALID	ok	0.007585419555298238	validated; anchor drift 0.0076 <= 0.03	1	0
+p4-k10-r020-20261205T225610-a1	latency	10	20	1	VALID	ok	0.0066254977281924345	validated; anchor drift 0.0066 <= 0.03	1	0
+p4-k10-r030-20261205T224734-a1	latency	10	30	1	VALID	ok	0.01687228214997663	validated; anchor drift 0.0169 <= 0.03	1	0
+p4-k10-r050-20261205T223907-a1	latency	10	50	1	VALID	ok	0.0026233844126506184	validated; anchor drift 0.0026 <= 0.03	1	0
+p4-k10-r075-20261205T223015-a1	latency	10	75	1	VALID	ok	0.0038947177039802285	validated; anchor drift 0.0039 <= 0.03	1	0
+p4-k1000-r010-20261206T005824-a1	latency	1000	10	1	VALID	ok	0.001258501922284934	validated; anchor drift 0.0013 <= 0.03	1	0
+p4-k1000-r020-20261206T004240-a1	latency	1000	20	1	VALID	ok	0.005141685711654171	validated; anchor drift 0.0051 <= 0.03	1	0
+p4-k1000-r030-20261206T002713-a1	latency	1000	30	1	VALID	ok	0.0034678444821878633	validated; anchor drift 0.0035 <= 0.03	1	0
+p4-k1000-r050-20261205T235401-a1	latency	1000	50	1	INVALID	drift	0.05664618076559487	anchor drift 0.0566 exceeds 0.03	0	0
+p4-k1000-r050-20261206T001040-a2	latency	1000	50	2	VALID	ok	0.0010342833348560986	validated; anchor drift 0.0010 <= 0.03	1	0
+p4-k1000-r075-20261205T231508-a1	latency	1000	75	1	INVALID	drift	0.046328624658396156	anchor drift 0.0463 exceeds 0.03	0	0
+p4-k1000-r075-20261205T233434-a2	latency	1000	75	2	VALID	ok	0.005279900696790666	validated; anchor drift 0.0053 <= 0.03	1	0
+p4-order-k10-r020-20261206T011432-a1	order	10	20	1	VALID	ok		validated	1	0
+p4-order-k1000-r020-20261206T011559-a1	order	1000	20	1	VALID	ok		validated	1	0

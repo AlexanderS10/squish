@@ -1,0 +1,5 @@
+arm	rho	qp	pf	inter	size_a	size_b	jaccard	partial
+a0	50	prune-qp-a0-r050.kmeans-pt-p2-b4.B128.fx	prune-pf-a0-r050.kmeans-pt-p2-b4.B128.fx	725130213	750475319	750475319	0.9346624420206519	0
+a0	20	prune-qp-a0-r020.kmeans-pt-p2-b4.B128.fx	prune-pf-a0-r020.kmeans-pt-p2-b4.B128.fx	291526153	300190127	300190127	0.9438960080377887	0
+a1	50	prune-qp-a1-r050.kmeans-pt-p2-b4.B128.fx	prune-pf-a1-r050.kmeans-pt-p2-b4.B128.fx	690599062	750475319	750475319	0.8522215325462636	0
+a1	20	prune-qp-a1-r020.kmeans-pt-p2-b4.B128.fx	prune-pf-a1-r020.kmeans-pt-p2-b4.B128.fx	271520060	300190127	300190127	0.8256397853976818	0

@@ -1,0 +1,15 @@
+{
+ "bootstrap": 10000,
+ "generations": {
+  "deepimpact": "d380f9b964e76fe55c6798962b0f4fb4afcd6b591126152afcb282dbfdc02906",
+  "splade": "3d23d0622c7cebaee896778fafddc86c7817a4203ce3ba2641a99c24b7058b06"
+ },
+ "models": [
+  "deepimpact",
+  "splade"
+ ],
+ "permutations": 10000,
+ "pooled_holm_families": true,
+ "seed": 13,
+ "tests": 128
+}
