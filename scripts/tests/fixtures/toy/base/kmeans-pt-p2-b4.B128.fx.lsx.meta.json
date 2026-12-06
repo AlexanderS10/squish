@@ -1,0 +1,131 @@
+{
+  "artifact_id": "kmeans-pt-p2-b4.B128.fx",
+  "block": 128,
+  "config": {
+    "b": 4,
+    "family": "kmeans",
+    "id": "kmeans-pt-p2-b4",
+    "p": 2,
+    "scope": "per-term"
+  },
+  "counted": [
+    {
+      "measured": {
+        "cb_map": 5,
+        "codebooks": 576,
+        "directory": 3790,
+        "docids": 16568,
+        "header": 67,
+        "impacts": 21702,
+        "lexicon": 128,
+        "total": 42860,
+        "vocab": 24
+      },
+      "packing": "ad",
+      "phase2": {
+        "cb_map": 5,
+        "codebooks": 576,
+        "directory": 3790,
+        "docids": 16568,
+        "header": 67,
+        "impacts": 21702,
+        "lexicon": 128,
+        "total": 42860,
+        "vocab": 24
+      },
+      "space_report": {
+        "cb_map": 5,
+        "codebooks": 576,
+        "directory": 3790,
+        "docids": 16568,
+        "header": 67,
+        "impacts": 21702,
+        "lexicon": 128,
+        "total": 42860,
+        "vocab": 24
+      }
+    }
+  ],
+  "fit_fingerprint": 16194616149464529793,
+  "peak_rss_bytes": 19484672,
+  "provenance": {
+    "argv": [
+      "/Users/Alex/Projects/Assignments/WSE_Assignments/Final_Project/target/release/deps/lsr-f3cb0861c9b9d5fd",
+      "end_to_end_build"
+    ],
+    "git_commit": "dd49b421b8f52be3f2ba0b60ba629886984e9544",
+    "git_dirty": true,
+    "model": "deepimpact",
+    "source_rinv": "/var/folders/1b/d741slyd2ts59ky9gdm5t02r0000gn/T/lsr-cli-prune-90058-0/toy.f32.rinv",
+    "source_rinv_bytes": 383240,
+    "source_rinv_sha256_prefix": "1ff00d71a655dd74"
+  },
+  "space_report": {
+    "bits_per_posting": {
+      "cb_map": 0.0008352125615969264,
+      "codebooks": 0.09621648709596592,
+      "directory_adaptive": 0.6330911216904702,
+      "directory_fixed": 0.5697820095214231,
+      "docids": 2.7675603441075753,
+      "header": 0.011191848325398813,
+      "impacts_adaptive": 3.625156602355299,
+      "impacts_fixed": 4.0003340850246385,
+      "lexicon": 0.021381441576881315,
+      "total_adaptive": 7.159442078008853,
+      "total_fixed": 7.471310448509145,
+      "vocab": 0.004009020295665246
+    },
+    "block": 128,
+    "bytes": {
+      "cb_map": 5,
+      "codebooks": 576,
+      "directory_adaptive": 3790,
+      "directory_fixed": 3411,
+      "docids": 16568,
+      "header": 67,
+      "impacts_adaptive": 21702,
+      "impacts_fixed": 23948,
+      "lexicon": 128,
+      "total_adaptive": 42860,
+      "total_fixed": 44727,
+      "vocab": 24
+    },
+    "postings": 47892
+  },
+  "written": {
+    "measured": {
+      "cb_map": 5,
+      "codebooks": 576,
+      "directory": 3411,
+      "docids": 16568,
+      "header": 67,
+      "impacts": 23948,
+      "lexicon": 128,
+      "total": 44727,
+      "vocab": 24
+    },
+    "packing": "fx",
+    "phase2": {
+      "cb_map": 5,
+      "codebooks": 576,
+      "directory": 3411,
+      "docids": 16568,
+      "header": 67,
+      "impacts": 23948,
+      "lexicon": 128,
+      "total": 44727,
+      "vocab": 24
+    },
+    "space_report": {
+      "cb_map": 5,
+      "codebooks": 576,
+      "directory": 3411,
+      "docids": 16568,
+      "header": 67,
+      "impacts": 23948,
+      "lexicon": 128,
+      "total": 44727,
+      "vocab": 24
+    }
+  }
+}

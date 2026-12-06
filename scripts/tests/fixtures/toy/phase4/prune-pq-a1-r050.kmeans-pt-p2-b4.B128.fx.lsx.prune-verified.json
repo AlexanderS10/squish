@@ -1,0 +1,38 @@
+{
+  "artifact_id": "prune-pq-a1-r050.kmeans-pt-p2-b4.B128.fx",
+  "cost_match_from": null,
+  "fit_fingerprint": 1374970462405017270,
+  "inputs": {
+    "pt_counts_sha256": "b7565615cbb55300aa78313a98e82a27624cf91a7003dfa7e8a7de470b6328ea",
+    "ptset_meta_sha256": "0c450bfba20de0304d73442f94c186a32ed47a3d550c7983b5ae62405cb278cd",
+    "rinv_sha256_prefix": "1ff00d71a655dd74",
+    "vocab_sha256": "eeaf0bfca59d80d62cc279fa8e01773efd6ce5e13ceb1c9719d7432e7254d8f6"
+  },
+  "k_star": {
+    "d": 2773,
+    "h": "3d5e0e8ac252329a",
+    "pi_bits": "400a4ba77b1c71c7",
+    "t": 3
+  },
+  "lsx_sha256": "c6fcda3d197a477b0fbb3909ce9d6e9de264234809a6656585e4a4bd13070dce",
+  "lsx_stamp": {
+    "dev": 16777220,
+    "ino": 116432606,
+    "length": 25898,
+    "mtime": {
+      "nanos_since_epoch": 196473645,
+      "secs_since_epoch": 1796355124
+    },
+    "pre_postings_hash": 10314704128059871214,
+    "version": 1
+  },
+  "meta_sha256": "5e8d383d55ea409d0aa4199d1c9e5279f62b958b1e7faa8274ea283ed51c6298",
+  "model": "deepimpact",
+  "nested_with": {
+    "artifact_id": "prune-pq-a1-r100.kmeans-pt-p2-b4.B128.fx",
+    "lsx_sha256": "adccbc2e614797ac32cf649801f32e02fac732bd2a0c796475792772bac3112e"
+  },
+  "retained": 23946,
+  "retained_cost": "292019",
+  "verifier": "lsr prune verify v2"
+}

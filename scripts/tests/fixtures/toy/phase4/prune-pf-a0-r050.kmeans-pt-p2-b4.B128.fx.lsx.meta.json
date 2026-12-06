@@ -1,0 +1,386 @@
+{
+  "artifact_id": "prune-pf-a0-r050.kmeans-pt-p2-b4.B128.fx",
+  "block": 128,
+  "config": {
+    "b": 4,
+    "family": "kmeans",
+    "id": "kmeans-pt-p2-b4",
+    "p": 2,
+    "scope": "per-term"
+  },
+  "cumulative": {
+    "cost_original": "709227",
+    "df_strata": [
+      {
+        "before": 0,
+        "original": 0,
+        "retained": 0
+      },
+      {
+        "before": 47892,
+        "original": 47892,
+        "retained": 23946
+      },
+      {
+        "before": 0,
+        "original": 0,
+        "retained": 0
+      },
+      {
+        "before": 0,
+        "original": 0,
+        "retained": 0
+      }
+    ],
+    "docid_deciles": [
+      {
+        "before": 4788,
+        "retained": 2379
+      },
+      {
+        "before": 4827,
+        "retained": 2367
+      },
+      {
+        "before": 4749,
+        "retained": 2354
+      },
+      {
+        "before": 4807,
+        "retained": 2381
+      },
+      {
+        "before": 4753,
+        "retained": 2408
+      },
+      {
+        "before": 4815,
+        "retained": 2431
+      },
+      {
+        "before": 4813,
+        "retained": 2451
+      },
+      {
+        "before": 4820,
+        "retained": 2403
+      },
+      {
+        "before": 4759,
+        "retained": 2376
+      },
+      {
+        "before": 4761,
+        "retained": 2396
+      }
+    ],
+    "emptied_documents": 275,
+    "emptied_lists": 0,
+    "factors_sha256_le_bits": "fe5b7d5309402fa73f02fe2905b3d9eeb69d9c468cf3a1b6cfc35f01f27b43ab",
+    "removed": 23946,
+    "removed_cost": "383865",
+    "removed_cost_weighted_mass": 80015.15913771465,
+    "removed_raw_mass": 5015.252433624119,
+    "tau_bits": "3fe7be0ea0000000",
+    "ties": {
+      "count": 1,
+      "docid_deciles": [
+        {
+          "before": 0,
+          "retained": 0
+        },
+        {
+          "before": 0,
+          "retained": 0
+        },
+        {
+          "before": 0,
+          "retained": 0
+        },
+        {
+          "before": 0,
+          "retained": 0
+        },
+        {
+          "before": 0,
+          "retained": 0
+        },
+        {
+          "before": 0,
+          "retained": 0
+        },
+        {
+          "before": 0,
+          "retained": 0
+        },
+        {
+          "before": 1,
+          "retained": 0
+        },
+        {
+          "before": 0,
+          "retained": 0
+        },
+        {
+          "before": 0,
+          "retained": 0
+        }
+      ],
+      "removed": 1,
+      "tau_bits": "3fe7be0ea0000000"
+    }
+  },
+  "fit": {
+    "error": {
+      "above_rmax": 0.00004176062807984632,
+      "below_r0": 0.5925415518249394,
+      "h_code": 1.5426937890241663,
+      "h_code_given_term": 1.488976269262948,
+      "impact_weighted_rmse": 4.096968402594582,
+      "mass_bias": 0.37235309368331987,
+      "max_abs": 12.74920654296875,
+      "postings": 23946,
+      "rel_mae": 1.7119238759905295,
+      "rel_mae_ge_f": 0.2161704353427464,
+      "rmse": 3.892008478253524,
+      "sat_low": null
+    },
+    "fit_report": null,
+    "pt_codebooks": 8,
+    "pt_posting_share": 1.0
+  },
+  "peak_rss_bytes": 29478912,
+  "provenance": {
+    "argv": [
+      "/Users/Alex/Projects/Assignments/WSE_Assignments/Final_Project/target/release/deps/lsr-f3cb0861c9b9d5fd",
+      "end_to_end_build"
+    ],
+    "git_commit": "dd49b421b8f52be3f2ba0b60ba629886984e9544",
+    "git_dirty": true,
+    "model": "deepimpact",
+    "source_rinv": "/var/folders/1b/d741slyd2ts59ky9gdm5t02r0000gn/T/lsr-cli-prune-90058-0/toy.f32.rinv",
+    "source_rinv_bytes": 383240,
+    "source_rinv_sha256_prefix": "1ff00d71a655dd74"
+  },
+  "prune": {
+    "arm": "a0",
+    "artifact_id": "prune-pf-a0-r050.kmeans-pt-p2-b4.B128.fx",
+    "block": 128,
+    "budget": {
+      "kind": "count"
+    },
+    "config": "kmeans-pt-p2-b4",
+    "config_sha256": "ebb5937e60807b07ed29e014cdefea2bd993176bd378f279f0d5102c60a5d41e",
+    "fit_fingerprint": 16194616149464529793,
+    "k_star": {
+      "d": 6697,
+      "h": "2bfbf0a16a884dfb",
+      "pi_bits": "3fe7be0ea0000000",
+      "t": 5
+    },
+    "pipeline": "pf",
+    "pt_counts_sha256": "b7565615cbb55300aa78313a98e82a27624cf91a7003dfa7e8a7de470b6328ea",
+    "ptset_meta_sha256": "0c450bfba20de0304d73442f94c186a32ed47a3d550c7983b5ae62405cb278cd",
+    "retained": 23946,
+    "retained_cost": "325362",
+    "rho": 50,
+    "rinv_sha256_prefix": "1ff00d71a655dd74",
+    "seed": 13,
+    "total_postings": 47892,
+    "vocab_sha256": "eeaf0bfca59d80d62cc279fa8e01773efd6ce5e13ceb1c9719d7432e7254d8f6"
+  },
+  "space_report": {
+    "bits_per_posting": {
+      "cb_map": 0.0016704251231938528,
+      "codebooks": 0.19243297419193184,
+      "directory_adaptive": 0.6381023970600518,
+      "directory_fixed": 0.5742921573540466,
+      "docids": 4.006013530443497,
+      "header": 0.022383696650797626,
+      "impacts_adaptive": 3.805562515660235,
+      "impacts_fixed": 4.0003340850246385,
+      "lexicon": 0.04276288315376263,
+      "total_adaptive": 8.716946462874802,
+      "total_fixed": 8.8479077925332,
+      "vocab": 0.008018040591330492
+    },
+    "block": 128,
+    "bytes": {
+      "cb_map": 5,
+      "codebooks": 576,
+      "directory_adaptive": 1910,
+      "directory_fixed": 1719,
+      "docids": 11991,
+      "header": 67,
+      "impacts_adaptive": 11391,
+      "impacts_fixed": 11974,
+      "lexicon": 128,
+      "total_adaptive": 26092,
+      "total_fixed": 26484,
+      "vocab": 24
+    },
+    "postings": 23946
+  },
+  "step_seconds": 0.003788582,
+  "steps": [
+    {
+      "cost_after": 325362,
+      "cost_before": 709227,
+      "cost_original": 709227,
+      "cut": {
+        "k_star": [
+          0.7419503331184387,
+          3169391338852994555,
+          5,
+          6697
+        ],
+        "removed_count": 23946,
+        "removed_weight": 23946,
+        "tau": 0.7419503331184387,
+        "tie_count": 1,
+        "tie_removed": 1
+      },
+      "df_strata": [
+        {
+          "before": 0,
+          "original": 0,
+          "retained": 0
+        },
+        {
+          "before": 47892,
+          "original": 47892,
+          "retained": 23946
+        },
+        {
+          "before": 0,
+          "original": 0,
+          "retained": 0
+        },
+        {
+          "before": 0,
+          "original": 0,
+          "retained": 0
+        }
+      ],
+      "docid_deciles": [
+        {
+          "before": 4788,
+          "retained": 2379
+        },
+        {
+          "before": 4827,
+          "retained": 2367
+        },
+        {
+          "before": 4749,
+          "retained": 2354
+        },
+        {
+          "before": 4807,
+          "retained": 2381
+        },
+        {
+          "before": 4753,
+          "retained": 2408
+        },
+        {
+          "before": 4815,
+          "retained": 2431
+        },
+        {
+          "before": 4813,
+          "retained": 2451
+        },
+        {
+          "before": 4820,
+          "retained": 2403
+        },
+        {
+          "before": 4759,
+          "retained": 2376
+        },
+        {
+          "before": 4761,
+          "retained": 2396
+        }
+      ],
+      "emptied_documents": 275,
+      "emptied_lists": 0,
+      "emptied_lists_since_original": 0,
+      "original_postings": 47892,
+      "postings": {
+        "before": 47892,
+        "retained": 23946
+      },
+      "removed_cost_weighted_mass": 80015.15913771465,
+      "removed_raw_mass": 5015.252433624119,
+      "tie_docid_deciles": [
+        {
+          "before": 0,
+          "retained": 0
+        },
+        {
+          "before": 0,
+          "retained": 0
+        },
+        {
+          "before": 0,
+          "retained": 0
+        },
+        {
+          "before": 0,
+          "retained": 0
+        },
+        {
+          "before": 0,
+          "retained": 0
+        },
+        {
+          "before": 0,
+          "retained": 0
+        },
+        {
+          "before": 0,
+          "retained": 0
+        },
+        {
+          "before": 1,
+          "retained": 0
+        },
+        {
+          "before": 0,
+          "retained": 0
+        },
+        {
+          "before": 0,
+          "retained": 0
+        }
+      ]
+    }
+  ],
+  "written": {
+    "measured": {
+      "cb_map": 5,
+      "codebooks": 576,
+      "directory": 1719,
+      "docids": 11991,
+      "header": 67,
+      "impacts": 11974,
+      "lexicon": 128,
+      "total": 26484,
+      "vocab": 24
+    },
+    "packing": "fx",
+    "space_report": {
+      "cb_map": 5,
+      "codebooks": 576,
+      "directory": 1719,
+      "docids": 11991,
+      "header": 67,
+      "impacts": 11974,
+      "lexicon": 128,
+      "total": 26484,
+      "vocab": 24
+    }
+  }
+}

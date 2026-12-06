@@ -44,3 +44,19 @@ results/phase2/*/roster.*.qids
 results/phase2/*/eval*.tsv
 results/phase2/*/overlap*.tsv
 results/phase2/*/configs.jsonl
+
+# Phase 4: of the per-query matrices only the significance inputs (and the full query rosters beside them) are tracked;
+# the aggregator writes every other matrix to artifacts/phase4/<m>/perquery-agg/ (git-ignored). `*.gz` is ignored above,
+# so each tracked file is named explicitly. `--partial` output never enters git.
+results/phase4/*/partial/
+results/phase4/figures-partial/
+results/phase4/*/perquery/*
+!results/phase4/*/perquery/roster.dev.qids
+!results/phase4/*/perquery/roster.dl19.qids
+!results/phase4/*/perquery/roster.dl20.qids
+!results/phase4/*/perquery/dev.rr10_ta.tsv.gz
+!results/phase4/*/perquery/dev.noresult.tsv.gz
+!results/phase4/*/perquery/dl19.ndcg10_ta.tsv.gz
+!results/phase4/*/perquery/dl19.noresult.tsv.gz
+!results/phase4/*/perquery/dl20.ndcg10_ta.tsv.gz
+!results/phase4/*/perquery/dl20.noresult.tsv.gz

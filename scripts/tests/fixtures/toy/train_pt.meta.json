@@ -1,0 +1,41 @@
+{
+  "exclusions": [
+    {
+      "kind": "qid-list",
+      "path": "tune.qids",
+      "role": "train_tune5k",
+      "sha256": "1bb9f1120dfb17887f0b9c0c64d22c46767a780d6121ee0ffd47cbfefd7b465c"
+    },
+    {
+      "kind": "qid-list",
+      "path": "dev.qids",
+      "role": "dev",
+      "sha256": "21397b930c8217eace74088fe217d32ee132aaa185256f622574c25edd3da008"
+    },
+    {
+      "kind": "queries-tsv",
+      "path": "dl.tsv",
+      "role": "dl19",
+      "sha256": "698191aabdf877c59fe8605f71e9411f92f3fa4fd7bfaf60f8db119103930f8d"
+    },
+    {
+      "kind": "queries-tsv",
+      "path": "dl20.tsv",
+      "role": "dl20",
+      "sha256": "88b277ebc7357635556cf55293ca999e67051dcf47ef4f777f56d6b359d51659"
+    }
+  ],
+  "format": "train-pt-manifest v2",
+  "n": 60,
+  "payloads": {
+    "deepimpact": {
+      "format": "pretokenized",
+      "qids": null,
+      "qids_sha256": null,
+      "queries": "/var/folders/1b/d741slyd2ts59ky9gdm5t02r0000gn/T/lsr-cli-prune-90058-0/queries.tsv",
+      "queries_sha256": "08e8b276f105cdb0c7b6fd817fc4f16f8b7d8e05aed9377a68f0db4a794b86d8"
+    }
+  },
+  "qids_sha256": "cd89b5c5d278d3cb14d464c45a4aea99c12dd0e7111e797ed556c53b587160b7",
+  "root": "."
+}

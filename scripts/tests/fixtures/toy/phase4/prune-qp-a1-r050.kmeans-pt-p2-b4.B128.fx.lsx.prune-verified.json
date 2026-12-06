@@ -1,0 +1,35 @@
+{
+  "artifact_id": "prune-qp-a1-r050.kmeans-pt-p2-b4.B128.fx",
+  "cost_match_from": null,
+  "fit_fingerprint": 16194616149464529793,
+  "inputs": {
+    "pt_counts_sha256": "b7565615cbb55300aa78313a98e82a27624cf91a7003dfa7e8a7de470b6328ea",
+    "ptset_meta_sha256": "0c450bfba20de0304d73442f94c186a32ed47a3d550c7983b5ae62405cb278cd",
+    "rinv_sha256_prefix": "1ff00d71a655dd74",
+    "vocab_sha256": "eeaf0bfca59d80d62cc279fa8e01773efd6ce5e13ceb1c9719d7432e7254d8f6"
+  },
+  "k_star": {
+    "d": 5346,
+    "h": "854b940823edce16",
+    "pi_bits": "402ed1f111745d18",
+    "t": 4
+  },
+  "lsx_sha256": "cfaaccec503571a4950ac031944c47da8bc9ede072de61405f3b796c51d23029",
+  "lsx_stamp": {
+    "dev": 16777220,
+    "ino": 116432652,
+    "length": 24359,
+    "mtime": {
+      "nanos_since_epoch": 48986369,
+      "secs_since_epoch": 1796355125
+    },
+    "pre_postings_hash": 6289883639858197777,
+    "version": 1
+  },
+  "meta_sha256": "f2b3c5cf40ccedabca2fb8eb3d743e705d863b80d88a2db74ecb81d15771abe6",
+  "model": "deepimpact",
+  "nested_with": null,
+  "retained": 23946,
+  "retained_cost": "255289",
+  "verifier": "lsr prune verify v2"
+}
