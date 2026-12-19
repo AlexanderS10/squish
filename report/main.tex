@@ -34,10 +34,10 @@
 \newcommand{\ptil}{\tilde{p}_t}
 \newcommand{\best}[1]{\textbf{#1}}
 
-\title{\textbf{Impact Quantization and Cost-Aware Static Pruning\\for Learned Sparse Retrieval}}
+\title{\textbf{SQUISH: Sparse Quantized Index Shrinking\\for SPLADE and Other Learned Sparse Models}}
 \author{Alexander Sanchez (NetID: fas6501)\\[2pt]
   \small CS-GY 6913 Web Search Engines, Fall 2026, NYU Tandon School of Engineering\\
-  \small Code: \texttt{sprunk}, \url{https://github.com/AlexanderS10/sprunk}}
+  \small Code: \url{https://github.com/AlexanderS10/squish}}
 \date{December 2026}
 
 \begin{document}
@@ -104,7 +104,7 @@ This project asks four questions about these problems:
   \item A test of cost-aware static pruning against a baseline with the same expected cost, planned in advance and run
         without tuning on evaluation queries. The result is negative, and I explain why (\cref{sec:prune}).
 \end{itemize}
-All of this is in one code base, \texttt{sprunk} (for SPLADE pruning; the link is under the title). It holds the Rust
+All of this is in one code base, SQUISH (Sparse QUantized Index SHrinking; the link is under the title). It holds the Rust
 engine, the scripts that run every experiment, and the result tables and figures behind every number in this report.
 
 % ======================================================================

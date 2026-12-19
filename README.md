@@ -1,12 +1,12 @@
-# sprunk
+# SQUISH
 
-**Impact quantization and cost-aware static pruning for learned sparse retrieval.**
+**Sparse QUantized Index SHrinking for SPLADE and other learned sparse models.**
 
 Final project for CS-GY 6913 Web Search Engines (NYU Tandon, Fall 2026) by Alexander Sanchez (fas6501).
 
 The report is [`report/main.pdf`](report/main.pdf).
 
-sprunk is a Rust search engine and a set of experiments that try to make learned sparse indexes smaller and faster.
+SQUISH is a Rust search engine and a set of experiments that try to make learned sparse indexes smaller and faster.
 Every experiment runs on the full 8,841,823-passage MS MARCO v1 corpus, with three models in the same engine:
 BM25, DeepImpact and SPLADE-v3.
 
