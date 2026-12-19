@@ -1,7 +1,7 @@
 """A throw-away pseudo-repository for driving `scripts/phase4_run.sh` with the stub `lsr` (never touches the real repo).
 
-`make_sandbox(dir)` copies the Phase 4 scripts, writes a miniature deepimpact workspace (query files, manifest, base index with
-Phase 3 stamp) and returns the sandbox root; `drive(root, model, stages, **env)` runs the driver there.
+`make_sandbox(dir)` copies the static-pruning scripts, writes a miniature deepimpact workspace (query files, manifest, base index with
+verification stamp) and returns the sandbox root; `drive(root, model, stages, **env)` runs the driver there.
 """
 import gzip
 import hashlib
@@ -120,7 +120,7 @@ def drive(root, model, stages, check=False, **env):
 
 # ---------------------------------------------------------------------------------------------------- real-binary sandbox
 def toy_workspace(dest):
-    """Runs the Rust end-to-end test once and keeps its toy workspace (`LSR_PRUNE_E2E_KEEP`): a tiny f32 rinv, the Phase 3 base
+    """Runs the Rust end-to-end test once and keeps its toy workspace (`LSR_PRUNE_E2E_KEEP`): a tiny f32 rinv, the unpruned base
     .lsx and its records.jsonl. One cargo command at a time; never concurrent with other cargo runs."""
     dest = Path(dest)
     if dest.exists():
@@ -133,7 +133,7 @@ def toy_workspace(dest):
 
 
 def make_real_sandbox(root, toy, lsr, nq_dev=1100, nq_train=1050):
-    """A sandbox for the REAL `lsr` binary on the Rust toy: the toy rinv stands for `indexes/deepimpact.f32.rinv`, its Phase 3 base
+    """A sandbox for the REAL `lsr` binary on the Rust toy: the toy rinv stands for `indexes/deepimpact.f32.rinv`, its unpruned base
     (re-stamped here, because stamps bind inode and mtime) for the base index; query files are generated over the toy vocabulary."""
     import random
     root, toy = Path(root), Path(toy)
@@ -186,8 +186,8 @@ def make_real_sandbox(root, toy, lsr, nq_dev=1100, nq_train=1050):
 
 
 def add_aggregate_fixtures(root, lsr):
-    """What the aggregator needs besides the Phase 4 outputs: toy qrels (one random relevant doc per query), the unpruned f32 oracle
-    runs and the Phase 3 base exhaustive runs, all produced by the real `lsr`."""
+    """What the aggregator needs besides the pruning outputs: toy qrels (one random relevant doc per query), the unpruned f32 oracle
+    runs and the unpruned base exhaustive runs, all produced by the real `lsr`."""
     import random
     root = Path(root)
     rng = random.Random(11)

@@ -1,14 +1,14 @@
-//! `lsr prune verify` (spec §4.2): an independent check of a Phase 4 pruned artifact.
+//! `lsr prune verify`: an independent check of a pruned artifact.
 //!
 //! Deliberately shares **no** selection code with `crates/prune`: the per-term factor `f_t`,
 //! the posting hash, the key order and the `pt_counts.tsv` parser are re-implemented here.
 //! From the raw `.rinv` (memory-mapped) it rebuilds the keep set `{key > K*}` directly as a
 //! `GridIndex`, checks the budget (exact `R`, or the minimal cost prefix against the verified
 //! `pq-a1` artifact it names), that `K*` is a real removed posting and nesting against a
-//! verified larger artifact, obtains the codebooks (refit for `pq`, the Phase 2-checked
+//! verified larger artifact, obtains the codebooks (refit for `pq`, the sweep-checked
 //! unpruned fit for `pf`/`qp`), re-materializes the expected file and compares it **byte for
-//! byte** with the artifact, and then runs the Phase 3 decode pass (`lsx::verify_with` +
-//! `Materialize::round_trip_check` + `check_space`). Only if everything holds are the Phase 3
+//! byte** with the artifact, and then runs the base index's decode pass (`lsx::verify_with` +
+//! `Materialize::round_trip_check` + `check_space`). Only if everything holds are the decode
 //! stamp and `<lsx>.prune-verified.json` written.
 
 use crate::lsx::{fit_selected, load_records};
@@ -143,7 +143,7 @@ pub(crate) fn parse_pt(text: &str, num_terms: u32) -> Result<VerifyPt> {
     })
 }
 
-/// `f_t` per spec §1.2, written independently of `prune::arm`.
+/// The per-term arm factor `f_t`, written independently of `prune::arm`.
 pub(crate) fn factors(arm: &str, pt: &VerifyPt, df: &[u64], total: u64) -> Result<Vec<f64>> {
     ensure!(total < (1 << 52), "P too large for exact f64");
     let big = (pt.n + 1) as f64;
@@ -395,7 +395,7 @@ fn df_stratum(df: u64) -> usize {
 type TieDiag = (u64, u64, [(u64, u64); DECILES]);
 
 /// The diagnostics `meta.json` reports, recomputed from the source and the rebuilt grid
-/// (chunk B round 2, Sol R2-04).
+///.
 struct Diagnostics {
     gmax: f32,
     removed_raw_mass: f64,
@@ -531,7 +531,7 @@ fn close(a: f64, b: f64) -> bool {
     (a - b).abs() <= 1e-9 * a.abs().max(b.abs()).max(1e-300)
 }
 
-/// Every reported `meta.json` field the Phase 4 tables read, against the recomputed values.
+/// Every reported `meta.json` field the pruning result tables read, against the recomputed values.
 #[allow(clippy::too_many_arguments)]
 fn check_reported(
     meta: &serde_json::Value,
@@ -720,7 +720,7 @@ fn same_bytes(a: &Path, b: &Path) -> Result<std::result::Result<String, u64>> {
     }
 }
 
-/// Runs every check of spec §4.2 and writes both verification records on success.
+/// Runs every check described in the module docs and writes both verification records on success.
 pub fn verify(args: &VerifyArgs) -> Result<()> {
     let meta_path = rinv::meta_path(&args.lsx);
     // Read once: the record, the reported fields and the stamped hash all come from these bytes.
@@ -780,7 +780,7 @@ pub fn verify(args: &VerifyArgs) -> Result<()> {
     let record = &records[&rec.config];
     ensure!(
         record.config.as_ref() == Some(&config),
-        "config {} differs from its Phase 2 record",
+        "config {} differs from its sweep record",
         rec.config
     );
     ensure!(
@@ -796,7 +796,7 @@ pub fn verify(args: &VerifyArgs) -> Result<()> {
         "non-positive factor"
     );
 
-    // Frozen codebooks for pf / qp: the unpruned Phase 2 fit, re-derived and checked.
+    // Frozen codebooks for pf / qp: the unpruned sweep fit, re-derived and checked.
     // The rinv is unmapped while the unpruned grid is fitted (on SPLADE the mapping is 12 GB of
     // resident pages next to a ≈ 10 GB grid), then mapped again for the keep-set pass.
     let (frozen, reader): (Option<TermCodebooks>, _) = if rec.pipeline == "pq" {
@@ -976,7 +976,7 @@ pub fn verify(args: &VerifyArgs) -> Result<()> {
     drop((docids, maxima));
 
     // Byte-for-byte: re-materialize the expected fixed-width file and compare. The scratch
-    // file is created exclusively before its guard is armed (Sol R2-10).
+    // file is created exclusively before its guard is armed.
     eprintln!("[prune verify] re-materializing and comparing bytes");
     let expect_path = rinv::sidecar(&args.lsx, &format!(".expect-{}", std::process::id()));
     let sink = FileSink::create(&expect_path)
@@ -990,7 +990,7 @@ pub fn verify(args: &VerifyArgs) -> Result<()> {
     };
     drop(expect);
 
-    // The reported fields of meta.json (Sol R2-04).
+    // The reported fields of meta.json.
     let fit = {
         let counts = TermCounts::build(&grid);
         let err = error_stats_with_max(&grid, &counts, &cbs, None, diag.gmax);

@@ -426,7 +426,7 @@ fn clipped_plans_use_two_cursors_per_clipped_term_with_disjoint_keys() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Review additions: global-fallback clipped terms, mixed queries, k = 0, zero-bound high lists,
+// Edge cases: global-fallback clipped terms, mixed queries, k = 0, zero-bound high lists,
 // and other clip fractions.
 // ---------------------------------------------------------------------------------------------
 

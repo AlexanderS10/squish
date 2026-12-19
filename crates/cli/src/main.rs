@@ -1,6 +1,6 @@
 //! `lsr` - the command line: build raw `f32` inverted indexes, run exhaustive search, write
-//! TREC runs, check SPLADE results against the bundled ground truth (Phase 0) and profile the
-//! indexes (Phase 1).
+//! TREC runs, check SPLADE results against the bundled ground truth, and profile the
+//! indexes.
 //!
 //! ```text
 //! lsr build splade|deepimpact|bm25 ...   # ingest + invert + save .rinv (+ .vocab, .meta.json)
@@ -66,16 +66,16 @@ enum Cmd {
         #[arg(long)]
         index: PathBuf,
     },
-    /// Phase 1 diagnostics (impact distributions, list shapes, term case studies).
+    /// Index diagnostics (impact distributions, list shapes, term case studies).
     #[command(subcommand)]
     Profile(profile::ProfileCmd),
-    /// Phase 2 impact quantization sweep.
+    /// Impact quantization sweep.
     #[command(subcommand)]
     Quant(quant::QuantCmd),
     /// Build and verify compressed posting-block indexes.
     #[command(subcommand)]
     Lsx(lsx::LsxCmd),
-    /// Phase 4 static pruning: train-pt counts, pruned artifact chains, verification.
+    /// Static pruning: train-pt counts, pruned artifact chains, verification.
     #[command(subcommand)]
     Prune(prune::PruneCmd),
 }

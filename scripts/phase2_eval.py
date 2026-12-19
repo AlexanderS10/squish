@@ -1,4 +1,4 @@
-"""Evaluation bookkeeping of one Phase 2 sweep (called by scripts/phase2_sweep.sh).
+"""Evaluation bookkeeping of one quantization sweep (called by scripts/phase2_sweep.sh).
 
 Usage: python3 -I scripts/phase2_eval.py prep    <md>   # filtered qrels + generation dir; prints the dir
        python3 -I scripts/phase2_eval.py jobs    <md>   # `set id metric` lines still to evaluate

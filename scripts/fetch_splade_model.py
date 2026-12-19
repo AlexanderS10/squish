@@ -14,7 +14,7 @@ import sys
 from huggingface_hub import HfApi, snapshot_download
 
 REPO = "naver/splade-v3"
-REV = "fdfeceb91d7b9de7985b38addd3ba9f53a59a355"  # reviewed 2026-11-28 (see DATA.md)
+REV = "fdfeceb91d7b9de7985b38addd3ba9f53a59a355"  # reviewed 2026-11-28 (see README.md, "Data")
 FILES = [
     "config.json",
     "tokenizer.json",

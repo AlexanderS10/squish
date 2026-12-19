@@ -1,4 +1,4 @@
-"""Tests of the Phase 4 scripts (synthetic fixtures, Rust-generated toy fixtures, and a stub-`lsr` sandbox for the driver; never
+"""Tests of the static-pruning scripts (synthetic fixtures, Rust-generated toy fixtures, and a stub-`lsr` sandbox for the driver; never
 touches data/, indexes/ or runs/ of the repository).
 
 Run (numpy is needed for the statistics; the repository venv has it):
@@ -52,7 +52,7 @@ class Tmp(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.dir, True)
 
 
-# argv of wrapped commands that satisfy each required RSS workload (R5-01): `rss-record` derives the row's params from them
+# argv of wrapped commands that satisfy each required RSS workload: `rss-record` derives the row's params from them
 _DEV_Q = C.QUERY_SETS['deepimpact']['dev'][1]
 COVER_ARGV = {
     'build': ['lsr', '--threads', '12', 'prune', 'build', '--rho', '75,50,20', '--f32-runs', 'r', '--k', '1000',
@@ -253,7 +253,7 @@ class TestManifestAndPt(Tmp):
         with self.assertRaises(ValueError):
             C.check_pt_counts(self.pt_file(vocab_sha256='old'), 'deepimpact', vocab, self.root)
 
-    def test_pt_counts_rows_carry_the_model_columns(self):                                           # R6-1 (Neon)
+    def test_pt_counts_rows_carry_the_model_columns(self):
         vocab = self.root / 'indexes/deepimpact.f32.rinv.vocab'
         p = self.pt_file()
         p.write_text(p.read_text() + '1\t2\t3ff0000000000000\n')                 # one qsum row in a DeepImpact file
@@ -269,7 +269,7 @@ class TestManifestAndPt(Tmp):
         C.check_pt_columns(q, 'splade')
 
     def test_pt_header_enforces_exactly_the_rust_keys_and_values(self):
-        """R2-03: the same eight keys / values as `Manifest::check_pt_header` (prune_meta.rs), not just those Python reads."""
+        """The same eight keys / values as `Manifest::check_pt_header` (prune_meta.rs), not just those Python reads."""
         rust = (REPO / 'crates/cli/src/prune_meta.rs').read_text()
         if 'PT_HEADER_KEYS' in rust:
             import re
@@ -297,7 +297,7 @@ class TestManifestAndPt(Tmp):
                 C.check_pt_counts(self.pt_file(**bad), 'deepimpact', vocab, self.root)
 
     def test_cached_pt_counts_is_reused_only_after_the_live_manifest_check(self):
-        """R2-03: a manifest whose input files changed invalidates a cached pt_counts even though its header still matches."""
+        """A manifest whose input files changed invalidates a cached pt_counts even though its header still matches."""
         vocab = self.root / 'indexes/deepimpact.f32.rinv.vocab'
         pt = self.pt_file()
         C.check_pt_counts(pt, 'deepimpact', vocab, self.root)
@@ -340,7 +340,7 @@ class TestStamps(Tmp):
         self.assertEqual(C.check_stamp_plan(a0c, specs[c50], {a1_50: 'h50'}, {a1_50: 'm50'}), [])
         self.assertTrue(C.check_stamp_plan(dict(a0c, cost_match_from=None), specs[c50], {}))  # a0c without its cost reference
         self.assertTrue(C.check_stamp_plan(a0c, specs[c50], {a1_50: 'changed'}, {a1_50: 'm50'}))
-        # R2-01: the pq-a1 meta.json changed since the stamp -> its meta hash differs from cost_match_from.meta_sha256
+        # The pq-a1 meta.json changed since the stamp -> its meta hash differs from cost_match_from.meta_sha256
         probs = C.check_stamp_plan(a0c, specs[c50], {a1_50: 'h50'}, {a1_50: 'meta-now'})
         self.assertTrue(any('meta.json' in x for x in probs), probs)
         # an old-style path string (or any non-object) is a PROBLEM, never an AttributeError
@@ -350,7 +350,7 @@ class TestStamps(Tmp):
         self.assertTrue(C.check_stamp_plan(dict(a0c, cost_match_from={k: v for k, v in cm.items() if k != 'meta_sha256'}), specs[c50], {}))
 
     def test_real_stamp_check_output_of_the_toy_feeds_check_stamp_plan(self):
-        """REGRESSION (R2-01): the stub had hidden that the real `stamp-check` prints `cost_match_from` as an object. These
+        """REGRESSION: the stub had hidden that the real `stamp-check` prints `cost_match_from` as an object. These
         lines are the REAL binary's output on the Rust toy (fixtures/real_stamp_check.jsonl)."""
         lines = [json.loads(x) for x in (HERE / 'fixtures/real_stamp_check.jsonl').read_text().splitlines()]
         base, a1_50, a0c_50 = lines[0], lines[1], lines[2]
@@ -411,13 +411,13 @@ class TestStamps(Tmp):
             C.stamp_check([base], lsr=lsr, cwd=root)  # no prune stamp
         base.write_text('changed\n')
         with self.assertRaises(C.StampError):
-            C.stamp_check([base], phase3_only=True, lsr=lsr, cwd=root)  # the Phase 3 stamp is bound to the content
+            C.stamp_check([base], phase3_only=True, lsr=lsr, cwd=root)  # the base verification stamp is bound to the content
         ok, err = C.stamp_ok(base, base=True, lsr=lsr)
         self.assertIsNone(ok)
         self.assertIn('stamp-check failed', err)
 
 
-    def test_the_real_base_record_carries_its_vocabulary_and_it_must_equal_the_rinv_vocabulary(self):      # R3-06
+    def test_the_real_base_record_carries_its_vocabulary_and_it_must_equal_the_rinv_vocabulary(self):
         lines = [json.loads(x) for x in (HERE / 'fixtures/real_stamp_check.jsonl').read_text().splitlines()]
         base, a1 = lines[0], lines[1]
         self.assertEqual(len(base['vocab_sha256']), 64)                       # the REAL `stamp-check --phase3-only` prints it
@@ -436,7 +436,7 @@ class TestStamps(Tmp):
         finally:
             C.stamp_check = orig
 
-    def test_stamp_for_phase3_only_refuses_a_base_over_another_vocabulary(self):                       # R3-06
+    def test_stamp_for_phase3_only_refuses_a_base_over_another_vocabulary(self):
         root = SB.make_sandbox(self.dir / 'sbx', nq_dev=5, nq_train=4)
         base = root / f'indexes/lsx/deepimpact/{SB.BASE}.lsx'
         inp = root / 'inputs.json'
@@ -458,7 +458,7 @@ class TestStamps(Tmp):
         finally:
             os.environ.pop('LSR') if old is None else os.environ.__setitem__('LSR', old)
 
-    def test_stamp_plan_does_not_stamp_check_a_memoized_artifact_again(self):                          # R3-07
+    def test_stamp_plan_does_not_stamp_check_a_memoized_artifact_again(self):
         lines = [json.loads(x) for x in (HERE / 'fixtures/real_stamp_check.jsonl').read_text().splitlines()]
         base, a1, a0c = lines
         orig = C.stamp_check
@@ -624,7 +624,7 @@ class TestDoneRecords(Tmp):
         with self.assertRaises(C.EmptyRunError):
             C.build_f32_done(self.art, 'h1', 1000, ['dl19'], d, ros, ['dl19'], bind, meta)
 
-    def test_f32_verification_hashes_each_run_once(self):                                              # R3-05
+    def test_f32_verification_hashes_each_run_once(self):
         d, meta, bind, ros, rj = self.f32_fixture(('dl19', 'dl20'))
         sets = ['dl19', 'dl20']
         rec = C.build_f32_done(self.art, 'h1', 1000, sets, d, ros, sets, bind, meta)
@@ -642,7 +642,7 @@ class TestDoneRecords(Tmp):
         self.assertEqual(len(runs), 2)
         self.assertEqual(sorted(set(runs.values())), [2])      # once per call (verify, build): never a second pass over the same run in a call
 
-    def test_inputs_cli_writes_the_cache_with_the_rinv_key_and_hashes_the_rinv_once(self):             # R3-10
+    def test_inputs_cli_writes_the_cache_with_the_rinv_key_and_hashes_the_rinv_once(self):
         rinv, pt, pm = self.dir / 'x.rinv', self.dir / 'pt', self.dir / 'pm'
         rinv.write_bytes(b'rinv-bytes')
         Path(str(rinv) + '.vocab').write_text('a\n')
@@ -662,7 +662,7 @@ class TestDoneRecords(Tmp):
         self.assertEqual(C.load_inputs(out)['rinv_sha256_prefix'], hashlib.sha256(b'rinv-bytes').hexdigest()[:16])
 
     def test_f32_runs_json_full_contract(self):
-        """R2-02: keep == the stamped meta.json fields; set bindings == the CURRENT query bindings; k, sets and run hashes."""
+        """Keep == the stamped meta.json fields; set bindings == the CURRENT query bindings; k, sets and run hashes."""
         d, meta, bind, ros, rj = self.f32_fixture(('dl19', 'dl20'))
         C.check_f32_runs(d, self.art, 1000, ['dl19', 'dl20'], bind, meta)
 
@@ -724,7 +724,7 @@ class TestDoneRecords(Tmp):
             C.keepcheck_ok(p, stamp, pt, 'pq')  # a SKIP never satisfies a pq artifact
 
     def test_keepcheck_record_is_stale_when_source_or_config_fingerprints_change(self):
-        """R2-05: rinv sha256[:16], pt_counts, manifest, vocabulary and the resolved config digest."""
+        """Rinv sha256[:16], pt_counts, manifest, vocabulary and the resolved config digest."""
         pt, stamp, rec, p = self.seal_fixture()
         C.seal_keepcheck(p, stamp)
         cur = {k: stamp['inputs'][k] for k in C.INPUT_KEYS}
@@ -778,7 +778,7 @@ class TestDoneRecords(Tmp):
         g.write_text(json.dumps(rec))
         ref = {'config': C.CONFIG, 'config_sha256': 'c' * 64}
         C.identity_ok(g, base, pt, pm, rv, inputs, [cf], ref)
-        # R2-05: every source / config fingerprint matters
+        # Every source / config fingerprint matters
         with self.assertRaises(C.DoneError):
             C.identity_ok(g, base, pt, pm, rv, dict(inputs, rinv_sha256_prefix='0' * 16), [cf], ref)   # the .rinv changed
         with self.assertRaises(C.DoneError):
@@ -976,7 +976,7 @@ class TestSessions(Tmp):
 
 
 class TestSessionRevalidation(Tmp):
-    """R2-04: the terminal VALID record hashes everything it judged and revalidation re-checks all of it."""
+    """The terminal VALID record hashes everything it judged and revalidation re-checks all of it."""
 
     def setUp(self):
         super().setUp()
@@ -1161,7 +1161,7 @@ class TestTimingPlan(Tmp):
             C.load_timing_plan('deepimpact', p)  # edited after freezing
 
     def test_rss_abort_in_any_measured_stage_blocks_the_plan(self):
-        # R4-01: the engine's own figure (meta.json) is reporting only; the WRAPPED row decides
+        # The engine's own figure (meta.json) is reporting only; the WRAPPED row decides
         (self.lsxdir / 'a.lsx.meta.json').write_text(json.dumps({'peak_rss_bytes': 25 * 10 ** 9}))
         t = self.make()
         self.assertEqual(t['pilot']['rss_decision'], 'OK')
@@ -1175,7 +1175,7 @@ class TestTimingPlan(Tmp):
         with self.assertRaises(C.DoneError):
             C.load_timing_plan('deepimpact', p)
 
-    def test_one_rss_decision_for_the_plan_and_the_gate(self):                              # R4-01
+    def test_one_rss_decision_for_the_plan_and_the_gate(self):
         """3 GB footprints with a 30 GB build max RSS (and 30 GB engine figures) are OK in BOTH gates; metadata or report RSS alone
         never covers a stage: INCOMPLETE in both."""
         tf = self.dir / 'time.txt'
@@ -1209,7 +1209,7 @@ class TestTimingPlan(Tmp):
         with self.assertRaises(C.DoneError):
             C.rss_gate('deepimpact', bad)
 
-    def test_records_are_sealed_only_while_the_stamp_files_keep_their_identity(self):        # R4-03
+    def test_records_are_sealed_only_while_the_stamp_files_keep_their_identity(self):
         lsx = self.dir / 'x.lsx'
         for suffix in ('', '.vocab', '.meta.json', '.prune-verified.json', '.verified.json'):
             Path(str(lsx) + suffix).write_text('v' + suffix)
@@ -1243,7 +1243,7 @@ class TestTimingPlan(Tmp):
         self.assertEqual(calls, [1])
         self.assertTrue((bd / 'p4-k10-r050-pilot.terminal.json').exists())
 
-    def test_the_base_vocabulary_is_checked_against_the_pilot_session(self):                # R4-04
+    def test_the_base_vocabulary_is_checked_against_the_pilot_session(self):
         exp = C.expected_session('deepimpact', 'latency', 10, 50, True, None)
         arts = {arm: {'id': C.arm_artifact(arm, 50), 'lsx_sha256': 'h' + arm} for arm in exp['arms']}
         arts['U']['vocab_sha256'] = 'vocabA'
@@ -1292,7 +1292,7 @@ class TestTimingPlan(Tmp):
         row = json.loads((self.dir / 'r2.jsonl').read_text())
         self.assertEqual((row['max_rss_bytes'], row['footprint_bytes'], row['basis']), (25 * 10 ** 9, None, C.RSS_BASIS_FALLBACK))
 
-    def test_footprint_is_enforced_and_max_rss_is_the_fallback(self):                      # R3-03a
+    def test_footprint_is_enforced_and_max_rss_is_the_fallback(self):
         tf = self.dir / 'time.txt'
         tf.write_text('        1.23 real         1.00 user         0.10 sys\n  30000000000  maximum resident set size\n'
                       '           0  page reclaims\n  3000000000  peak memory footprint\n')
@@ -1310,7 +1310,7 @@ class TestTimingPlan(Tmp):
         tf.write_text('  1000  maximum resident set size\n')                       # no footprint line: max RSS, and the row says so
         self.assertEqual(C.enforced_peak(C.parse_time_peaks(tf)), (1000, C.RSS_BASIS_FALLBACK))
 
-    def test_only_successful_rows_cover_a_stage_but_any_row_above_the_limit_aborts(self):  # R3-03b
+    def test_only_successful_rows_cover_a_stage_but_any_row_above_the_limit_aborts(self):
         f = self.dir / 'r4.jsonl'
         C.record_rss(f, 'build', 'ok', 3 * 10 ** 9, rc=0)
         C.record_rss(f, 'verify', 'killed', 4 * 10 ** 9, rc=137)
@@ -1330,7 +1330,7 @@ class TestTimingPlan(Tmp):
             C.rss_gate('deepimpact', h)
         self.assertIn('INCOMPLETE', str(e.exception))
 
-    def test_bench_reports_never_stand_in_for_the_search_measurement(self):                # R3-03d/e
+    def test_bench_reports_never_stand_in_for_the_search_measurement(self):
         self.rss.write_text('')
         for st in ('build', 'verify', 'bench'):
             C.record_rss(self.rss, st, 'x', 3 * 10 ** 9, params=C.covering_params(st))
@@ -1394,7 +1394,7 @@ class TestTimingPlan(Tmp):
         self.assertIsNone(C.load_timing_plan('deepimpact', self.dir / 'nope.json', required=False))
 
 
-# ======================================================================================================== lexicon (D6), cost
+# ======================================================================================================== lexicon, cost
 class TestLexicon(Tmp):
     @staticmethod
     def header(V, P):
@@ -1615,7 +1615,7 @@ class TestStats(Tmp):
             C.check_complete('splade', res, root)
 
     def test_complete_manifest_binds_the_aggregation_inputs_and_cleanup_is_hash_gated(self):
-        """R2-06: Phase 3 / oracle runs, every .done.json, terminal records and the cleanable Dev runs are bound by hash."""
+        """Base / oracle runs, every .done.json, terminal records and the cleanable Dev runs are bound by hash."""
         res, qr = self._complete_tree(['deepimpact'])
         root = self.dir / 'fakeroot'
         for s_, p_ in C.QRELS.items():
@@ -1653,10 +1653,10 @@ class TestStats(Tmp):
             C.check_complete('deepimpact', res, root)
 
 
-# ======================================================================================================== completion: nested binding (R3-04)
+# ======================================================================================================== completion: nested binding
 class TestCompleteNestedBinding(Tmp):
     """`check_complete` follows the bound records to the files their verdicts rest on: a latency terminal -> session / report / timing
-    files, an f32 `.done.json` -> runs.json -> every .trec and roster, a search `.done.json` -> its outputs; the Phase 3 per-query
+    files, an f32 `.done.json` -> runs.json -> every .trec and roster, a search `.done.json` -> its outputs; the base per-query
     TSVs the aggregator reads are bound as plain inputs. A file missing from disk is an error unless it is an explicit cleanup
     target; `cleanup_run` validates the manifest once."""
     CLEAN = 'prune-pq-am1-r075.kmeans-pt-p2-b4.B128.fx.exhaustive.k1000.trec'
@@ -1719,8 +1719,8 @@ class TestCompleteNestedBinding(Tmp):
                          (f'{self.b}/r1.json', 'report (via the terminal record)'), (f'{self.b}/s.session.json', 'session file'),
                          (f'{self.r}/dev.x.json', 'search report (via the done record)'),
                          ('runs/phase4/deepimpact/dev/prune-pq-a1-r050.kmeans-pt-p2-b4.B128.fx.exhaustive.k1000.trec', 'kept Dev run'),
-                         ('artifacts/phase3/deepimpact/perquery/dev.base.maxscore.k10.tsv', 'Phase 3 equivalence per-query TSV'),
-                         ('artifacts/phase3/deepimpact/perquery/dev.base.exhaustive.k1000.tsv', 'Phase 3 exhaustive per-query TSV')):
+                         ('artifacts/phase3/deepimpact/perquery/dev.base.maxscore.k10.tsv', 'base equivalence per-query TSV'),
+                         ('artifacts/phase3/deepimpact/perquery/dev.base.exhaustive.k1000.tsv', 'base exhaustive per-query TSV')):
             f = self.root / rel
             old = f.read_bytes()
             f.write_bytes(old + b'tamper\n')
@@ -1814,7 +1814,7 @@ class TestCompleteNestedBinding(Tmp):
         finally:
             C.check_complete = real
 
-    def test_cleanup_is_an_atomic_batch_and_rehashes_each_file_before_its_unlink(self):         # R4-08
+    def test_cleanup_is_an_atomic_batch_and_rehashes_each_file_before_its_unlink(self):
         dev = self.root / 'runs/phase4/deepimpact/dev'
         ok = dev / self.CLEAN
         # a SECOND cleanup target that complete.json does not record, alongside the recorded one
@@ -2091,7 +2091,7 @@ class TestDiagnosticsOnToy(Tmp):
         del np
 
     def test_complete_generation_requires_the_raw_rinv_and_all_four_jaccard_rows(self):
-        """R2-08: never publish blank retention or a header-only / short Jaccard table as a complete generation."""
+        """Never publish blank retention or a header-only / short Jaccard table as a complete generation."""
         cfg, arts, specs, metas, lex, n_t, qterms = self.toy_setup()
         pos = {'q0': [0, 1, 2], 'q4': [3, 5, 8]}
         with self.assertRaises(ValueError) as e:                  # the toy holds one qp/pf pair, a complete generation needs four
@@ -2165,7 +2165,7 @@ class TestAggregateLatency(Tmp):
         with self.assertRaises(ValueError):
             A.latency_tables(cfg, {art: {'lsx_sha256': 'hpq-a1'}}, True)
 
-    def test_complete_binds_the_query_inputs_and_every_attempt_including_invalid_ones(self):   # R4-06
+    def test_complete_binds_the_query_inputs_and_every_attempt_including_invalid_ones(self):
         root = SB.make_sandbox(self.dir / 'sbx', nq_dev=5, nq_train=1050)
         cfg = A.Cfg('deepimpact', root)
         cfg.query_root = root
@@ -2219,7 +2219,7 @@ class TestAggregateLatency(Tmp):
         self.assertIn('qidlist:dev_latency', b2)
         self.assertEqual({k for k in b2 if k.startswith('qids:')}, {f'qids:{s_}' for s_ in (*C.SETS, 'train')})
 
-    def test_loading_stamps_hashes_an_lsx_only_when_the_record_lacks_its_hash(self):                # R4-1 (Neon)
+    def test_loading_stamps_hashes_an_lsx_only_when_the_record_lacks_its_hash(self):
         root = SB.make_sandbox(self.dir / 'sbx2', nq_dev=5, nq_train=4)
         cfg = A.Cfg('deepimpact', root)
         lsx = cfg.lsx(C.BASE_ID)
@@ -2243,7 +2243,7 @@ class TestAggregateLatency(Tmp):
         finally:
             AC.sha256_file = real
 
-    def test_the_search_done_record_reads_the_run_once_and_the_identity_record_hashes_each_file_once(self):   # R4-3 (Neon)
+    def test_the_search_done_record_reads_the_run_once_and_the_identity_record_hashes_each_file_once(self):
         d = self.dir
         run, rep, pq, ros = d / 'r.trec', d / 'r.json', d / 'p.tsv', d / 'r.roster'
         run.write_text('1 Q0 a 1 1.0 x\n2 Q0 b 1 1.0 x\n')
@@ -2297,14 +2297,14 @@ def snapshot(root):
     return sorted(str(p.relative_to(root)) for p in Path(root).rglob('*'))
 
 
-# ======================================================================================================== round 5 (Sol R5-xx / Neon R5-x)
+# ======================================================================================================== driver and session edge cases
 class TestRound5Units(Tmp):
     def covering_rows(self, f, skip=()):
         for st in C.RSS_REQUIRED:
             if st not in skip:
                 C.record_rss(f, st, 'x', 10 ** 9, params=C.rss_params(st, COVER_ARGV[st], 'deepimpact'))
 
-    def test_rss_coverage_is_by_workload_not_by_stage_name(self):                                  # R5-01
+    def test_rss_coverage_is_by_workload_not_by_stage_name(self):
         IDENT = ['lsr', '--threads', '12', 'prune', 'build', '--pipeline', 'pq', '--arm', 'a0', '--rho', '100', '--out', 'scratch']
         NOF32 = ['lsr', '--threads', '12', 'prune', 'build', '--pipeline', 'pq', '--arm', 'a1', '--rho', '75,50,20', '--out', 'x']
         f = self.dir / 'only-identity.jsonl'
@@ -2327,7 +2327,7 @@ class TestRound5Units(Tmp):
             'bench': [[x if x != '2' else '1' for x in COVER_ARGV['bench']],                                        # one pass
                       [x if x != '200' else '0' for x in COVER_ARGV['bench']],                                      # the thermal pre-run: no warm-up
                       [x if x != '1' else '12' for x in COVER_ARGV['bench']],                                       # not single-threaded
-                      [x if x != '10' else '1' for x in COVER_ARGV['bench']],                                       # k=1 (R6-02)
+                      [x if x != '10' else '1' for x in COVER_ARGV['bench']],                                       # k=1
                       COVER_ARGV['bench'] + ['--no-prefault'],                                                      # prefault off
                       [x for x in COVER_ARGV['bench'] if x != '--no-counters-pass'],                                # counters pass on
                       [x if x != C.QUERY_SETS['deepimpact']['train'][1] else _DEV_Q for x in COVER_ARGV['bench']]], # Dev, not Train
@@ -2350,7 +2350,7 @@ class TestRound5Units(Tmp):
         h.write_text(''.join(json.dumps(r) + '\n' for r in rows))
         self.assertEqual(C.rss_verdict(h)[0], 'INCOMPLETE')
 
-    def test_rss_record_derives_the_workload_from_the_wrapped_argv(self):                       # R5-01
+    def test_rss_record_derives_the_workload_from_the_wrapped_argv(self):
         tf = self.dir / 't.txt'
         tf.write_text('  3000000000  peak memory footprint\n')
         f = self.dir / 'cli.jsonl'
@@ -2361,7 +2361,7 @@ class TestRound5Units(Tmp):
         self.assertEqual((a['workload'], b['workload']), ('build:other', C.RSS_WORKLOAD_TAGS['build']))
         self.assertEqual(b['params']['f32_sets'], ['dl19', 'dl20'])
 
-    def test_inputs_bound_before_launch_are_recorded_and_drift_refuses_the_seal(self):           # R5-03
+    def test_inputs_bound_before_launch_are_recorded_and_drift_refuses_the_seal(self):
         root = SB.make_sandbox(self.dir / 'sbx', nq_dev=5, nq_train=4)
         ids = C.roster('deepimpact', 'dl19', root=root)
         d = self.dir / 'o'
@@ -2377,7 +2377,7 @@ class TestRound5Units(Tmp):
         C.check_bound_inputs(bound, want)
         for bad, msg in ((dict(bound, format='p4-search-bound v0'), 'not a'), ({k: v for k, v in bound.items() if k != 'identity'}, 'not a'),
                          (dict(bound, identity={p: v for p, v in bound['identity'].items() if p != os.path.abspath(ref)}), 'covers')):
-            with self.assertRaisesRegex(C.DoneError, msg):                               # R6-3: a hand-made or partial binding is refused
+            with self.assertRaisesRegex(C.DoneError, msg):                               # A hand-made or partial binding is refused
                 C.check_bound_inputs(bad, want)
         with self.assertRaisesRegex(C.DoneError, 'covers'):                              # ... and one of ANOTHER search (no reference)
             C.check_bound_inputs(C.bind_search_inputs('deepimpact', 'dl19', None, None, root), want)
@@ -2400,7 +2400,7 @@ class TestRound5Units(Tmp):
         with self.assertRaises(C.IdentityDrift):
             C.check_bound_inputs(b2)
 
-    def test_changed_then_restored_arm_or_query_file_makes_the_attempt_invalid(self):         # R5-04
+    def test_changed_then_restored_arm_or_query_file_makes_the_attempt_invalid(self):
         root = SB.make_sandbox(self.dir / 'sbx2', nq_dev=5, nq_train=4)
         ids = ['1', '2', '3']
         bd = self.dir / 'bench'
@@ -2447,7 +2447,7 @@ class TestRound5Units(Tmp):
         write_session(bd, 'lib', qroot=root)
         self.assertEqual(C.finish_session(bd, 'lib', 'deepimpact', True, None, ids, stamps_for(), root=root)['status'], 'VALID')
 
-    def test_invalid_attempts_are_reported_from_bound_records_only(self):                      # R5-07
+    def test_invalid_attempts_are_reported_from_bound_records_only(self):
         root = SB.make_sandbox(self.dir / 'sbx3', nq_dev=5, nq_train=1050)
         cfg = A.Cfg('deepimpact', root)
         cfg.query_root = root
@@ -2529,7 +2529,7 @@ class TestDriverDry(DriverBase):
         self.assertEqual(len(attempts), 1, attempts)                              # attempt-specific: <timestamp>-<pid>.log
 
     def test_a_second_detached_launch_never_truncates_the_active_log(self):
-        """R3-07: a refused `--detach` exits 3 (never a false success), keeps ITS OWN log, and moves neither the active attempt's
+        """A refused `--detach` exits 3 (never a false success), keeps ITS OWN log, and moves neither the active attempt's
         log, the status file nor the convenience symlink (only the lock holder updates the symlink)."""
         root = SB.make_sandbox(self.tmp / 'sbx3', nq_dev=5, nq_train=4)
         logs = root / 'logs'
@@ -2561,7 +2561,7 @@ class TestDriverDry(DriverBase):
             holder.wait()
 
     def test_detach_succeeds_only_after_the_child_holds_the_lock_and_moves_the_pointer(self):
-        """R3-07: exit 0 only once the child reported `locked`; the symlink then names the new attempt's log."""
+        """Exit 0 only once the child reported `locked`; the symlink then names the new attempt's log."""
         root = SB.make_sandbox(self.tmp / 'sbx4', nq_dev=5, nq_train=4)
         env = dict(os.environ, PY=SB.PY, LSR=stub_lsr_path(root), DETACH_WRAPPER='env')
         p = subprocess.run(['bash', str(root / 'scripts/phase4_run.sh'), '--detach', 'deepimpact', 'ptset'], capture_output=True, text=True, cwd=root, env=env)
@@ -2569,14 +2569,14 @@ class TestDriverDry(DriverBase):
         self.assertIn('lock held by', p.stdout)
         link = root / 'logs/phase4_deepimpact.log'
         import time
-        for _ in range(100):                      # the pointer moves right AFTER the child saw the parent's ack (R4-07)
+        for _ in range(100):                      # the pointer moves right AFTER the child saw the parent's ack
             if link.is_symlink():
                 break
             time.sleep(0.1)
         self.assertTrue(link.is_symlink())
         self.assertIn(os.readlink(link), p.stdout)
 
-    def test_detach_needs_the_parent_ack_and_a_late_child_does_nothing(self):                  # R4-07
+    def test_detach_needs_the_parent_ack_and_a_late_child_does_nothing(self):
         """The child holds the lock, writes `locked`, then WAITS for the parent's ack: a parent that already reported NOT STARTED never
         acks, so a delayed child releases the lock without moving the pointer, writing a status line or starting any stage."""
         import time
@@ -2639,7 +2639,7 @@ class TestDriverDry(DriverBase):
                                str(logs / '.phase4.lock')], capture_output=True)
         self.assertEqual(free.returncode, 0, 'a child still holds the lock')
 
-    def test_detach_slow_parent_fast_child_timeout_is_no_false_success(self):                        # R5-06 (order 1)
+    def test_detach_slow_parent_fast_child_timeout_is_no_false_success(self):
         root = SB.make_sandbox(self.tmp / 'sbx7', nq_dev=5, nq_train=4)
         env = self.detach_env(root, P4_ACK_TIMEOUT='1', P4_TEST_PARENT_ACK_DELAY='3', P4_STARTED_TIMEOUT='2')
         p = subprocess.run(['bash', str(root / 'scripts/phase4_run.sh'), '--detach', 'deepimpact', 'ptset'], capture_output=True, text=True, cwd=root, env=env)
@@ -2648,7 +2648,7 @@ class TestDriverDry(DriverBase):
         self.assertIn('NOT STARTED', p.stderr)
         self.assert_nothing_ran(root, 'without doing any work')
 
-    def test_detach_slow_child_fast_parent_timeout_cancels_the_acknowledgement(self):                # R5-06 (order 2)
+    def test_detach_slow_child_fast_parent_timeout_cancels_the_acknowledgement(self):
         root = SB.make_sandbox(self.tmp / 'sbx8', nq_dev=5, nq_train=4)
         env = self.detach_env(root, P4_TEST_CHILD_ACK_DELAY='3', P4_STARTED_TIMEOUT='1', P4_ACK_TIMEOUT='2')
         p = subprocess.run(['bash', str(root / 'scripts/phase4_run.sh'), '--detach', 'deepimpact', 'ptset'], capture_output=True, text=True, cwd=root, env=env)
@@ -2657,7 +2657,7 @@ class TestDriverDry(DriverBase):
         # the late child wakes after the parent cancelled: it finds no acknowledgement to claim and never starts a stage
         self.assert_nothing_ran(root, 'without doing any work')
 
-    def test_detach_child_winning_the_rename_after_the_wait_is_reported_as_started(self):            # R6-01
+    def test_detach_child_winning_the_rename_after_the_wait_is_reported_as_started(self):
         """The parent's wait runs out, but the child renames `ack` to `started` before the parent's cancel: the cancel rename fails, so
         the parent reports success, and the stage runs. A late start is never reported as NOT STARTED."""
         import time
@@ -2675,7 +2675,7 @@ class TestDriverDry(DriverBase):
         self.assertIn('DONE ptset', status.read_text())
         self.assertEqual(list((root / 'logs').glob('.ready.*')), [])
 
-    def test_detach_success_is_confirmed_by_the_child_and_leaves_no_handshake_files(self):           # R5-06
+    def test_detach_success_is_confirmed_by_the_child_and_leaves_no_handshake_files(self):
         import time
         root = SB.make_sandbox(self.tmp / 'sbx9', nq_dev=5, nq_train=4)
         p = subprocess.run(['bash', str(root / 'scripts/phase4_run.sh'), '--detach', 'deepimpact', 'ptset'], capture_output=True, text=True, cwd=root,
@@ -2688,7 +2688,7 @@ class TestDriverDry(DriverBase):
             time.sleep(0.1)
         self.assertIn('DONE ptset', (root / 'logs/phase4_deepimpact.status').read_text())
 
-    def test_detach_is_refused_with_dry_run_before_logs_exist(self):                               # R5-3
+    def test_detach_is_refused_with_dry_run_before_logs_exist(self):
         root = SB.make_sandbox(self.tmp / 'sbx10', nq_dev=5, nq_train=4)
         p = subprocess.run(['bash', str(root / 'scripts/phase4_run.sh'), '--detach', 'deepimpact', 'ptset'], capture_output=True, text=True, cwd=root,
                            env=self.detach_env(root, DRY_RUN='1'))
@@ -2697,7 +2697,7 @@ class TestDriverDry(DriverBase):
         self.assertFalse((root / 'logs').exists())
 
     def test_the_script_path_is_absolute_for_both_reexecs_when_started_from_scripts(self):
-        """R3-08: `cd scripts; bash phase4_run.sh ...` (the lock re-exec) and `--detach` (the setsid re-exec) both find the script."""
+        """`cd scripts; bash phase4_run.sh ...` (the lock re-exec) and `--detach` (the setsid re-exec) both find the script."""
         root = SB.make_sandbox(self.tmp / 'sbx5', nq_dev=5, nq_train=4)
         env = dict(os.environ, PY=SB.PY, LSR=stub_lsr_path(root), DETACH_WRAPPER='env', NO_COOLDOWN='1')
         p = subprocess.run(['bash', 'phase4_run.sh', 'deepimpact', 'ptset'], capture_output=True, text=True, cwd=root / 'scripts', env=env)
@@ -2875,7 +2875,7 @@ class TestDriverPilot(DriverBase):
         return proc
 
     def test_second_driver_is_refused_by_the_kernel_lock_without_touching_any_log(self):
-        """R2-10: fcntl.flock held for the lifetime of the owner; refusal happens BEFORE any log or status file is touched; the
+        """Fcntl.flock held for the lifetime of the owner; refusal happens BEFORE any log or status file is touched; the
         kernel releases the lock at exit (no stale-lock rename window, no pid files)."""
         cp = self.copy()
         status = cp / 'logs/phase4-pilot_deepimpact.status'
@@ -2955,13 +2955,13 @@ class TestDriverPilot(DriverBase):
     def out(self, p):
         return p.stdout + p.stderr
 
-    def test_latency_qids_override_is_refused(self):                                  # R2-09
+    def test_latency_qids_override_is_refused(self):
         cp = self.copy()
         p = SB.drive(cp, 'deepimpact', ['bench'], PILOT=1, LATENCY_QIDS='/tmp/other.qids')
         self.assertEqual(p.returncode, 2)
         self.assertIn('LATENCY_QIDS override refused', self.out(p))
 
-    def test_prep_lists_refuses_an_edited_canonical_restriction(self):               # R2-09
+    def test_prep_lists_refuses_an_edited_canonical_restriction(self):
         for name in ('train-first1000.qids', 'pilot-dev1000.qids'):
             cp = self.copy()
             f = cp / 'artifacts/phase4-pilot/deepimpact' / name
@@ -2976,9 +2976,9 @@ class TestDriverPilot(DriverBase):
         shutil.rmtree(cp / 'indexes/lsx/deepimpact/phase4-pilot')
         shutil.rmtree(cp / 'runs/phase4-pilot/deepimpact/f32')
 
-    def test_identity_gate_is_stale_when_the_rinv_or_the_config_changes(self):      # R2-05
+    def test_identity_gate_is_stale_when_the_rinv_or_the_config_changes(self):
         cp = self.copy()
-        self.wipe_pilot_artifacts(cp)             # (with artifacts present, R3-01 refuses first: see the next test)
+        self.wipe_pilot_artifacts(cp)             # (with artifacts present, the stale-stamp check refuses first: see the next test)
         with open(cp / 'indexes/deepimpact.f32.rinv', 'a') as f:
             f.write('more postings\n')
         p = SB.drive(cp, 'deepimpact', ['build'], PILOT=1, check=False)
@@ -2996,7 +2996,7 @@ class TestDriverPilot(DriverBase):
         self.assertIn('FAILED STALE ARTIFACTS', out)
         return out
 
-    def test_build_refuses_published_artifacts_built_against_other_inputs_never_rebuilds(self):   # R3-01
+    def test_build_refuses_published_artifacts_built_against_other_inputs_never_rebuilds(self):
         """Every published artifact's meta.json prune record AND stamp inputs are compared with the CURRENT inputs before any
         chain is skipped or resumed; a mismatch names the stale artifacts and nothing is rebuilt or touched."""
         art = C.artifact_id('pq', 'a1', 50)
@@ -3033,7 +3033,7 @@ class TestDriverPilot(DriverBase):
         self.assertNotEqual(p.returncode, 0)
         self.assertIn('meta.json prune.config_sha256', self.stale_names(p))
 
-    def test_keepcheck_record_is_rerun_when_the_inputs_it_was_sealed_against_change(self):  # R2-05
+    def test_keepcheck_record_is_rerun_when_the_inputs_it_was_sealed_against_change(self):
         cp = self.copy()
         rec = next((cp / 'artifacts/phase4-pilot/deepimpact/keepcheck').glob('*.json'))
         d = json.loads(rec.read_text())
@@ -3043,7 +3043,7 @@ class TestDriverPilot(DriverBase):
         self.assertIn('RERUN keep check', self.out(p))
         self.assertNotEqual(json.loads(rec.read_text())['fingerprint']['inputs']['rinv_sha256_prefix'], '0' * 16)
 
-    def test_build_fast_path_does_not_trust_a_runs_json_that_fails_the_contract(self):  # R2-02
+    def test_build_fast_path_does_not_trust_a_runs_json_that_fails_the_contract(self):
         cp = self.copy()
         art = C.artifact_id('pq', 'a1', 20)
         rj = cp / 'runs/phase4-pilot/deepimpact/f32' / art / 'runs.json'
@@ -3053,7 +3053,7 @@ class TestDriverPilot(DriverBase):
         p = SB.drive(cp, 'deepimpact', ['build'], PILOT=1, check=False)
         self.assertNotIn('SKIP chain pq-a1', self.out(p))                           # handed to lsr, never skipped by the shell
 
-    def test_f32_stage_refuses_and_never_stamps_over_a_failing_runs_json(self):     # R2-02
+    def test_f32_stage_refuses_and_never_stamps_over_a_failing_runs_json(self):
         cp = self.copy()
         art = C.artifact_id('pq', 'a0', 50)
         d = cp / 'runs/phase4-pilot/deepimpact/f32' / art
@@ -3066,20 +3066,20 @@ class TestDriverPilot(DriverBase):
         self.assertNotEqual(p.returncode, 0)
         self.assertFalse(done.exists(), 'f32.done.json must never be stamped over runs that fail the contract')
 
-    def test_peak_rss_is_recorded_for_build_verify_and_search(self):               # R2-07
+    def test_peak_rss_is_recorded_for_build_verify_and_search(self):
         recs = [json.loads(l) for l in (self.root / 'artifacts/phase4-pilot/deepimpact/rss.jsonl').read_text().splitlines()]
         stages = {r['stage'] for r in recs}
-        self.assertTrue({'build', 'verify', 'search', 'bench'} <= stages, stages)      # bench is its OWN stage (R3-03d)
+        self.assertTrue({'build', 'verify', 'search', 'bench'} <= stages, stages)      # bench is its OWN stage
         self.assertTrue(all(r['peak_rss_bytes'] > 0 and r['rc'] == 0 for r in recs))
-        for r in recs:       # both measurements and the basis are kept (R3-03a); real macOS `time -l` prints both
+        for r in recs:       # both measurements and the basis are kept; real macOS `time -l` prints both
             self.assertIn('max_rss_bytes', r)
             self.assertIn('footprint_bytes', r)
             self.assertIn('basis', r)
         labels = [r['label'] for r in recs if r['stage'] == 'bench']
-        self.assertTrue(any('thermal-prerun' in l for l in labels), labels)           # the FULL bench commands are wrapped (R3-03c)
+        self.assertTrue(any('thermal-prerun' in l for l in labels), labels)           # the FULL bench commands are wrapped
         self.assertTrue(any('anchor-start' in l for l in labels) and any('anchor-end' in l for l in labels), labels)
 
-    def test_full_stages_are_refused_without_a_pilot_rss_record(self):             # R2-07
+    def test_full_stages_are_refused_without_a_pilot_rss_record(self):
         cp = self.copy()
         (cp / 'artifacts/phase4-pilot/deepimpact/rss.jsonl').unlink()
         for stage in ('build', 'verify', 'f32', 'quality', 'equiv', 'bench'):
@@ -3087,7 +3087,7 @@ class TestDriverPilot(DriverBase):
             self.assertNotEqual(p.returncode, 0, stage)
             self.assertIn('rss', self.out(p).lower(), stage)
 
-    def test_a_peak_rss_above_24gb_aborts_the_stage_and_the_timing_plan(self):      # R2-07
+    def test_a_peak_rss_above_24gb_aborts_the_stage_and_the_timing_plan(self):
         cp = self.copy()
         rss = cp / 'artifacts/phase4-pilot/deepimpact/rss.jsonl'
         recs = [json.loads(l) for l in rss.read_text().splitlines()]
@@ -3096,14 +3096,14 @@ class TestDriverPilot(DriverBase):
         p = SB.drive(cp, 'deepimpact', ['timing'], check=False)
         self.assertNotEqual(p.returncode, 0)                                        # ABORT in the plan => the stage exits non-zero
         self.assertIn('ABORT', self.out(p))
-        self.assertFalse((cp / 'results/phase4/deepimpact/timing_plan.json').exists())          # R4-02: an ABORT projection is never frozen
+        self.assertFalse((cp / 'results/phase4/deepimpact/timing_plan.json').exists())          # An ABORT projection is never frozen
         audit = list((cp / 'artifacts/phase4/deepimpact').glob('timing_plan.json.attempt-*.ABORT.json'))
         self.assertEqual(len(audit), 1)
         self.assertEqual(json.loads(audit[0].read_text())['pilot']['rss_decision'], 'ABORT')
         p = SB.drive(cp, 'deepimpact', ['build'], check=False)                      # and the full stages refuse before any work
         self.assertNotEqual(p.returncode, 0)
 
-    def test_order_session_is_revalidated_and_numbered_by_attempt(self):           # R2-07 / N-2
+    def test_order_session_is_revalidated_and_numbered_by_attempt(self):
         cp = self.copy()
         SB.drive(cp, 'deepimpact', ['order'], PILOT=1)
         terms = sorted((cp / 'artifacts/phase4-pilot/deepimpact/bench').glob('p4-order-*.terminal.json'))
@@ -3127,7 +3127,7 @@ class TestDriverPilot(DriverBase):
         f = cp / f'artifacts/phase4{"-pilot" if pilot else ""}/deepimpact/rss.jsonl'
         return [json.loads(l) for l in f.read_text().splitlines()] if f.exists() else []
 
-    def test_rss_limit_is_enforced_on_the_footprint_and_max_rss_is_only_the_fallback(self):     # R3-03a
+    def test_rss_limit_is_enforced_on_the_footprint_and_max_rss_is_only_the_fallback(self):
         cp = self.copy()
         env = self.fake_env(cp)
         # a large MAX RSS (clean mmapped pages) with a small footprint is fine: the footprint is what the rule limits
@@ -3154,7 +3154,7 @@ class TestDriverPilot(DriverBase):
         row = self.rss_rows(cp3)[-1]
         self.assertEqual((row['peak_rss_bytes'], row['footprint_bytes'], row['basis']), (25 * 10 ** 9, None, C.RSS_BASIS_FALLBACK))
 
-    def test_a_failed_command_above_the_limit_aborts_and_never_counts_as_coverage(self):          # R3-03b
+    def test_a_failed_command_above_the_limit_aborts_and_never_counts_as_coverage(self):
         cp = self.copy()
         rss = cp / 'artifacts/phase4-pilot/deepimpact/rss.jsonl'
         rows = [json.loads(l) for l in rss.read_text().splitlines()]
@@ -3173,7 +3173,7 @@ class TestDriverPilot(DriverBase):
         self.assertNotEqual(p.returncode, 0)
         self.assertIn('INCOMPLETE', self.out(p))
 
-    def test_a_pilot_without_a_search_measurement_cannot_freeze_an_ok_plan(self):                 # R3-03e
+    def test_a_pilot_without_a_search_measurement_cannot_freeze_an_ok_plan(self):
         cp = self.copy()
         rss = cp / 'artifacts/phase4-pilot/deepimpact/rss.jsonl'
         rows = [json.loads(l) for l in rss.read_text().splitlines()]
@@ -3181,7 +3181,7 @@ class TestDriverPilot(DriverBase):
         p = SB.drive(cp, 'deepimpact', ['timing'], check=False)
         self.assertNotEqual(p.returncode, 0)
         self.assertIn('INCOMPLETE', self.out(p))
-        self.assertFalse((cp / 'results/phase4/deepimpact/timing_plan.json').exists())          # R4-02: NOT frozen
+        self.assertFalse((cp / 'results/phase4/deepimpact/timing_plan.json').exists())          # NOT frozen
         audit = list((cp / 'artifacts/phase4/deepimpact').glob('timing_plan.json.attempt-*.INCOMPLETE.json'))
         self.assertEqual(len(audit), 1)                                                          # recorded for audit in an attempt-specific file
         plan = json.loads(audit[0].read_text())
@@ -3190,7 +3190,7 @@ class TestDriverPilot(DriverBase):
         p = SB.drive(cp, 'deepimpact', ['bench'], check=False)
         self.assertNotEqual(p.returncode, 0)
 
-    def test_withhold_then_restore_the_rss_rows_freezes_the_plan_only_when_ok(self):               # R4-02 (Sol's sequence)
+    def test_withhold_then_restore_the_rss_rows_freezes_the_plan_only_when_ok(self):
         cp = self.copy()
         rss = cp / 'artifacts/phase4-pilot/deepimpact/rss.jsonl'
         full = rss.read_text()
@@ -3221,7 +3221,7 @@ class TestDriverPilot(DriverBase):
         self.assertEqual(json.loads(plan.read_text())['pilot']['rss_decision'], 'OK')
         self.assertEqual(len(list((cp / 'artifacts/phase4/deepimpact').glob('timing_plan.json.replaced-*.json'))), 1)
 
-    def test_a_missing_pilot_measurement_is_repeated_on_resume_never_assumed(self):                # R4-02 (kill between publish and row)
+    def test_a_missing_pilot_measurement_is_repeated_on_resume_never_assumed(self):
         cp = self.copy()
         rss = cp / 'artifacts/phase4-pilot/deepimpact/rss.jsonl'
         rows = [json.loads(l) for l in rss.read_text().splitlines()]
@@ -3229,7 +3229,7 @@ class TestDriverPilot(DriverBase):
         before = {f.name: sha(f) for f in pilot_dir.glob('*.lsx')}
         ident = lambda: {f.name: (f.stat().st_ino, sha(f)) for f in [*pilot_dir.glob('*.prune-verified.json'),
                                                                     cp / 'artifacts/phase4-pilot/deepimpact/dev-full.roster']}
-        stamps = ident()                                                                             # R6-03: never replaced, not even with equal bytes
+        stamps = ident()                                                                             # Never replaced, not even with equal bytes
         self.assertEqual(len(stamps), 7, stamps)
         for stages, rs in ((['build'], 'build'), (['verify'], 'verify'), (['quality'], 'search'), (['bench'], 'bench')):
             kept = [r for r in rows if r['stage'] != rs]                                          # the output is published, its row was lost
@@ -3255,14 +3255,14 @@ class TestDriverPilot(DriverBase):
         p = SB.drive(cp, 'deepimpact', ['timing'], check=False)
         self.assertEqual(p.returncode, 0, self.out(p)[-1500:])
 
-    def test_order_and_bench_commands_are_measured_under_the_bench_stage(self):                    # R3-03c/d
+    def test_order_and_bench_commands_are_measured_under_the_bench_stage(self):
         cp = self.copy()
         SB.drive(cp, 'deepimpact', ['order'], PILOT=1, check=True)
         rows = [r for r in self.rss_rows(cp) if r['stage'] == 'bench']
         self.assertTrue(any('p4-order' in r['label'] for r in rows), [r['label'] for r in rows])
         self.assertEqual([r for r in self.rss_rows(cp) if r['stage'] == 'search' and 'p4-order' in r['label']], [])
 
-    def test_stamp_check_runs_once_per_artifact_per_stage(self):                                  # R3-07
+    def test_stamp_check_runs_once_per_artifact_per_stage(self):
         for stage in ('verify', 'quality', 'equiv', 'f32'):
             cp = self.copy()
             state = self.tmp / f'sc-{stage}-{len(list(self.tmp.glob("sc-*")))}'
@@ -3273,7 +3273,7 @@ class TestDriverPilot(DriverBase):
             dup = sorted(n for n in set(names) if names.count(n) > 1)
             self.assertEqual(dup, [], f'{stage}: stamp-checked more than once in one stage')
 
-    def test_the_stamp_memo_never_hides_a_changed_artifact(self):                                  # R3-07 (the memo is per stage)
+    def test_the_stamp_memo_never_hides_a_changed_artifact(self):
         cp = self.copy()
         art = C.artifact_id('pq', 'a1', 50)
         victim = cp / 'indexes/lsx/deepimpact/phase4-pilot' / f'{art}.lsx'
@@ -3288,7 +3288,7 @@ class TestDriverPilot(DriverBase):
         return subprocess.run([SB.PY, '-I', 'scripts/phase4_common.py', *a], capture_output=True, text=True, cwd=cp,
                               env=dict(os.environ, LSR=stub_lsr_path(cp)))
 
-    def test_a_memoized_stamp_is_reused_only_while_every_file_keeps_its_identity(self):          # R4-03
+    def test_a_memoized_stamp_is_reused_only_while_every_file_keeps_its_identity(self):
         cp = self.copy()
         art = C.artifact_id('pq', 'a1', 50)
         d = 'indexes/lsx/deepimpact'
@@ -3340,7 +3340,7 @@ class TestDriverPilot(DriverBase):
                  '--done', str(done), '--run', str(run_dir / f'{label}.trec'), '--report', str(rep_dir / f'reports/dl19.{label}.json'),
                  '--perquery', str(rep_dir / f'perquery/dl19.{label}.tsv'), '--roster', str(run_dir / f'{label}.roster')]
         bound = cp / 'bound.json'
-        self.assertEqual(self.p4c(cp, 'done', 'bind', *dargs, '--out', str(bound)).returncode, 0)     # inputs bound before the launch (R5-03)
+        self.assertEqual(self.p4c(cp, 'done', 'bind', *dargs, '--out', str(bound)).returncode, 0)     # inputs bound before the launch
         wargs = [*dargs, '--bound', str(bound)]
         self.assertEqual(self.p4c(cp, 'done', 'write', *wargs).returncode, 0)          # the pristine stamp seals the group
         done.unlink()
@@ -3361,7 +3361,7 @@ class TestDriverPilot(DriverBase):
             self.assertIn('IDENTITY DRIFT', p.stderr)
         self.assertFalse(done.exists())
 
-    def test_identity_drift_under_a_memoized_stamp_aborts_the_stage_and_never_reverifies(self):  # R4-03
+    def test_identity_drift_under_a_memoized_stamp_aborts_the_stage_and_never_reverifies(self):
         cp = self.copy()
         d = cp / 'indexes/lsx/deepimpact/phase4-pilot'
         first, second = C.artifact_id('pq', 'a0', 75), C.artifact_id('pq', 'a0', 50)
@@ -3382,7 +3382,7 @@ class TestDriverPilot(DriverBase):
         self.assertNotIn('DONE verify', new_status)
         self.assertNotIn(f'SKIP verify {second}', new_status)
 
-    def test_build_resumes_after_leftover_staging_directories(self):                              # R3-02
+    def test_build_resumes_after_leftover_staging_directories(self):
         cp = self.copy()
         art = C.artifact_id('pq', 'a0', 20)
         d = cp / 'indexes/lsx/deepimpact/phase4-pilot'
@@ -3446,7 +3446,7 @@ class TestDriverPilot(DriverBase):
         self.assertIn('not removing it (inspect it by hand)', self.out(p))
         self.assertTrue((d / f'{art}.lsx.vocab').is_symlink())
 
-    def test_build_resumes_after_a_half_published_bundle(self):                                    # R3-02
+    def test_build_resumes_after_a_half_published_bundle(self):
         cp = self.copy()
         art = C.artifact_id('pq', 'a0', 20)
         d = cp / 'indexes/lsx/deepimpact/phase4-pilot'
@@ -3473,14 +3473,14 @@ class TestDriverPilot(DriverBase):
         self.assertNotEqual(p.returncode, 0)
         self.assertIn('partial artifact', self.out(p))
 
-    def test_dry_run_timing_plan_message_only_when_a_plan_is_needed(self):                         # R3-7 nit
+    def test_dry_run_timing_plan_message_only_when_a_plan_is_needed(self):
         cp = self.copy()
         p = SB.drive(cp, 'deepimpact', ['bench'], DRY_RUN=1, check=False)
         self.assertEqual(p.returncode, 0, self.out(p)[-800:])
         self.assertNotIn('no frozen timing plan', self.out(p))
         self.assertNotIn('timing plan', p.stderr.replace('DRY argv', ''))
 
-    def test_f32_stage_keeps_a_valid_record_byte_for_byte_and_rewrites_a_stale_one(self):          # R3-05
+    def test_f32_stage_keeps_a_valid_record_byte_for_byte_and_rewrites_a_stale_one(self):
         cp = self.copy()
         recs = sorted((cp / 'runs/phase4-pilot/deepimpact/f32').glob('*/f32.done.json'))
         self.assertTrue(recs)
@@ -3494,7 +3494,7 @@ class TestDriverPilot(DriverBase):
         self.assertEqual(self.out(p).count('SKIP f32-done'), len(recs) - 1)
         self.assertNotEqual((victim.parent / 'dl19.roster').read_text(), 'tampered\n')
 
-    def test_plan_consistency_reason_reaches_stderr(self):                          # R2-01
+    def test_plan_consistency_reason_reaches_stderr(self):
         cp = self.copy()
         cp_art = C.artifact_id('pq', 'a1', 50)
         meta = cp / 'indexes/lsx/deepimpact/phase4-pilot' / f'{cp_art}.lsx.meta.json'
@@ -3524,7 +3524,7 @@ class TestDriverPilot(DriverBase):
         rss.write_text(''.join(json.dumps(r) + '\n' for r in rows if not pred(r)))
         return rows
 
-    def test_a_run_whose_only_build_row_is_the_identity_build_is_incomplete_and_repeated_as_a_pruned_f32_chain(self):   # R5-01
+    def test_a_run_whose_only_build_row_is_the_identity_build_is_incomplete_and_repeated_as_a_pruned_f32_chain(self):
         cp = self.copy()
         rss = cp / 'artifacts/phase4-pilot/deepimpact/rss.jsonl'
         self.drop_rows(rss, lambda r: r['workload'] == C.RSS_WORKLOAD_TAGS['build'])
@@ -3541,7 +3541,7 @@ class TestDriverPilot(DriverBase):
         self.assertEqual((new[0]['params']['rhos'], new[0]['params']['f32_sets']), ([75, 50, 20], ['dl19', 'dl20']))
         self.assertEqual(C.rss_verdict(rss)[0], 'OK')
 
-    def test_the_wrong_workload_of_search_and_bench_is_repeated_as_the_required_one(self):         # R5-01
+    def test_the_wrong_workload_of_search_and_bench_is_repeated_as_the_required_one(self):
         cp = self.copy()
         rss = cp / 'artifacts/phase4-pilot/deepimpact/rss.jsonl'
         full = rss.read_text()
@@ -3564,7 +3564,7 @@ class TestDriverPilot(DriverBase):
                 self.assertEqual((new[0]['params']['passes'], new[0]['params']['warmup'], new[0]['params']['threads']), (2, 200, 1))
             self.assertEqual(C.rss_verdict(rss)[0], 'OK')
 
-    def test_the_search_repeat_runs_in_scratch_and_never_touches_a_published_group(self):            # R5-02
+    def test_the_search_repeat_runs_in_scratch_and_never_touches_a_published_group(self):
         cp = self.copy()
         rss = cp / 'artifacts/phase4-pilot/deepimpact/rss.jsonl'
         self.drop_rows(rss, lambda r: r['stage'] == 'search')
@@ -3586,7 +3586,7 @@ class TestDriverPilot(DriverBase):
         self.assertFalse(list((cp / 'artifacts/phase4-pilot/deepimpact').glob('.remeasure-*')))
         self.assertNotIn('RERUN', self.out(p))
 
-    def test_repeat_builds_use_fresh_scratch_and_never_touch_an_old_one(self):                      # R5-05
+    def test_repeat_builds_use_fresh_scratch_and_never_touch_an_old_one(self):
         import fcntl
         cp = self.copy()
         rss = cp / 'artifacts/phase4-pilot/deepimpact/rss.jsonl'
@@ -3615,7 +3615,7 @@ class TestDriverPilot(DriverBase):
             for fd in held:
                 os.close(fd)
 
-    def test_inputs_replaced_while_a_search_runs_are_never_sealed(self):                            # R5-03
+    def test_inputs_replaced_while_a_search_runs_are_never_sealed(self):
         cp = self.copy()
         art = C.artifact_id('pq', 'a1', 50)
         rd = cp / 'artifacts/phase4-pilot/deepimpact/reports'
@@ -3629,7 +3629,7 @@ class TestDriverPilot(DriverBase):
         self.assertIn('dl19.deepimpact.tsv', self.out(p))
         self.assertFalse(done[0].exists())                                    # the group was not sealed
 
-    def test_a_sidecar_changed_and_restored_during_a_latency_attempt_makes_it_invalid(self):          # R5-04
+    def test_a_sidecar_changed_and_restored_during_a_latency_attempt_makes_it_invalid(self):
         cp = self.copy()
         bench = cp / 'artifacts/phase4-pilot/deepimpact/bench'
         shutil.rmtree(bench)
@@ -3646,7 +3646,7 @@ class TestDriverPilot(DriverBase):
             self.assertIn('changed identity', t['reason'])
         self.assertIn('invalid after 3 attempts', self.out(p))
 
-    def test_a_failed_search_leaves_no_input_binding_behind(self):                                   # R6-2 (Neon)
+    def test_a_failed_search_leaves_no_input_binding_behind(self):
         cp = self.copy()
         art = C.artifact_id('pq', 'a1', 50)
         done = list((cp / 'artifacts/phase4-pilot/deepimpact/reports').glob(f'dl19.{art}.exhaustive*.done.json'))
@@ -3660,7 +3660,7 @@ class TestDriverPilot(DriverBase):
         self.assertEqual(list((cp / 'artifacts/phase4-pilot/deepimpact').glob('.bind.*')), [])
         self.assertFalse(done[0].exists())
 
-    def test_base_vocab_changed_during_a_latency_attempt_is_sealed_invalid_identity(self):           # R6-04 (Sol)
+    def test_base_vocab_changed_during_a_latency_attempt_is_sealed_invalid_identity(self):
         cp = self.copy()
         bench = cp / 'artifacts/phase4-pilot/deepimpact/bench'
         shutil.rmtree(bench)
@@ -3677,7 +3677,7 @@ class TestDriverPilot(DriverBase):
             self.assertIn('.lsx.vocab', t['reason'])
         self.assertEqual(C.abandon_open_attempts(bench), [])                  # nothing is left for a later run to call abandoned
 
-    def test_f32_done_check_drift_aborts_instead_of_being_swallowed(self):                          # R5-1 (Neon)
+    def test_f32_done_check_drift_aborts_instead_of_being_swallowed(self):
         cp = self.copy()
         art = C.artifact_id('pq', 'a0', 75)
         voc = cp / 'indexes/lsx/deepimpact/phase4-pilot' / f'{art}.lsx.vocab'
@@ -3693,7 +3693,7 @@ class TestDriverPilot(DriverBase):
         self.assertNotIn('DONE f32', self.status(cp, True)[-300:])
         self.assertEqual(done.read_bytes(), before)
 
-    def test_stamp_for_reports_identity_drift_with_exit_5(self):                                    # R5-4 (Neon)
+    def test_stamp_for_reports_identity_drift_with_exit_5(self):
         cp = self.copy()
         art = C.artifact_id('pq', 'a0', 75)
         d = cp / 'indexes/lsx/deepimpact/phase4-pilot'
@@ -3730,7 +3730,7 @@ class TestDriverFull(DriverBase):
                      'set P4_REAL_BINARY=1 (needs target/release/lsr; runs cargo test once unless P4_TOY_DIR names a kept toy workspace)')
 class TestRealBinaryEndToEnd(unittest.TestCase):
     """The driver and the Python helpers against the REAL `lsr` on the Rust toy (9,000 docs, 8 terms), in a /tmp sandbox. Catches the
-    schema drift between the contract-enforcing stub and the binary (R2-01/N-1). The toy's sub-millisecond latency cells may fail the
+    schema drift between the contract-enforcing stub and the binary. The toy's sub-millisecond latency cells may fail the
     3% anchor-drift gate: that is the gate working, not a defect, so a drift failure of the FULL bench is reported, not asserted."""
 
     KILLER = ('''#!/usr/bin/env python3
@@ -3750,7 +3750,7 @@ os.execv(real, [real] + args)
 ''')
 
     def kill_build_then_resume(self, root, lsr, env):
-        """R3-02 with the REAL binary: SIGKILL the chain build while an artifact is being staged, then resume with the driver (which passes
+        """With the REAL binary: SIGKILL the chain build while an artifact is being staged, then resume with the driver (which passes
         `--recover-interrupted`): the leftovers are removed and logged, the chain completes and verifies."""
         killer = root / 'bin'
         killer.mkdir(exist_ok=True)
@@ -3800,7 +3800,7 @@ os.execv(real, [real] + args)
         self.kill_build_then_resume(root, lsr, env)
         for stage in (['build'], ['verify'], ['f32'], ['quality'], ['equiv']):
             go(stage, PILOT=1)
-        # R6-03 with the real binary: a lost verify RSS row is re-measured by `prune verify --no-stamp`; no stamp is replaced
+        # With the real binary: a lost verify RSS row is re-measured by `prune verify --no-stamp`; no stamp is replaced
         rss = root / 'artifacts/phase4-pilot/deepimpact/rss.jsonl'
         rows = rss.read_text().splitlines()
         rss.write_text(''.join(l + '\n' for l in rows if json.loads(l)['stage'] != 'verify'))

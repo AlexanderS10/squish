@@ -1,4 +1,4 @@
-//! The codebook representation shared by every quantizer family (spec section 4.1).
+//! The codebook representation shared by every quantizer family.
 //!
 //! A [`Codebook`] with `m <= 2^b` points maps a positive impact `w` to a code
 //! `partition_point(thresholds, |t| t <= w)`, i.e. ties go **up**, and back to
@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 /// Largest number of points a codebook may hold (`b <= 8`, codes are `u8`).
 pub const MAX_POINTS: usize = 256;
 
-/// Smallest `f32` that is `>= m` (spec section 4.1, threshold rounding).
+/// Smallest `f32` that is `>= m` (threshold rounding).
 ///
 /// Round-to-nearest would be wrong: the midpoint of `1.0` and `1.0.next_up()` rounds to `1.0`,
 /// which would send `1.0` itself to the upper code under the `t <= w` rule. Requires a finite
@@ -180,7 +180,7 @@ impl Codebook {
 pub use index::lsx::implied_linear_points;
 
 /// The implied linear codebook of range `r` at `b` bits: [`implied_linear_points`] with the
-/// Phase 2 arithmetic rounded-up midpoint thresholds ([`Midpoint::Arithmetic`]).
+/// Arithmetic rounded-up midpoint thresholds ([`Midpoint::Arithmetic`]).
 pub fn implied_linear(r: f32, b: u32) -> Result<Codebook> {
     let mut points = Vec::new();
     implied_linear_points(r, b, &mut points)?;

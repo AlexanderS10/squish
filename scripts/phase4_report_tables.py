@@ -1,4 +1,4 @@
-"""Phase 4 report tables: regenerate the markdown tables of results/phase4.md (R1–R12) from the tracked TSVs.
+"""Static-pruning result tables: regenerate the markdown tables of results/phase4.md (R1–R12) from the tracked TSVs.
 
 Usage (from the repository root):
     .venv/bin/python -I scripts/phase4_report_tables.py > /tmp/phase4_tables.md

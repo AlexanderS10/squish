@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pre-registered Phase 4 significance tests (spec §7) -> results/phase4/significance.tsv.
+"""Pre-registered static-pruning significance tests -> results/phase4/significance.tsv.
 
 Usage: .venv/bin/python -I scripts/phase4_signif.py [deepimpact splade] [--allow-single]
 

@@ -475,7 +475,7 @@ fn step_stats_track_nonempty_docs_and_term_order_mass() {
 
 #[test]
 fn zero_targets_still_validate_their_inputs() {
-    // Review F5: rho = 100 must not let bad factors or a bad pt through.
+    // Rho = 100 must not let bad factors or a bad pt through.
     let g = grid(4, [vec![(0, 1.0), (2, 2.0)], vec![(1, 0.5)]]);
     assert!(select(&g, &[f64::NAN, 1.0], LevelValues::Raw, 13, Weight::Count, 0).is_err());
     assert!(select(&g, &[1.0], LevelValues::Raw, 13, Weight::Count, 0).is_err());
@@ -510,7 +510,7 @@ fn zero_targets_still_validate_their_inputs() {
     assert_eq!(cut, Cut::default());
 }
 
-/// Chunk A review (Sonnet F4): force non-zero digits in every radix pass (shifts 48, 32, 16, 0),
+/// Force non-zero digits in every radix pass (shifts 48, 32, 16, 0),
 /// and bracket searches over terms with hundreds to thousands of levels.
 #[test]
 fn radix_digits_in_every_pass_and_deep_level_tables() {
@@ -564,7 +564,7 @@ fn radix_digits_in_every_pass_and_deep_level_tables() {
     }
 }
 
-/// Chunk A review (Sonnet F5): cost chains with reconstructed values and per-term factors.
+/// Cost chains with reconstructed values and per-term factors.
 #[test]
 fn cost_chain_with_reconstructed_values_and_factors() {
     for seed in [21, 23, 27] {

@@ -1,4 +1,4 @@
-//! `lsr prune …` (spec §4.2): `train-pt` query counts, pruned artifact chains, and the
+//! `lsr prune …`: `train-pt` query counts, pruned artifact chains, and the
 //! independent verifier.
 //!
 //! `build` loads the rinv once, converts it to a `GridIndex`, then walks one arm's ρ chain in
@@ -35,16 +35,16 @@ use std::time::Instant;
 
 #[derive(Subcommand)]
 pub enum PruneCmd {
-    /// Count `n_t` over the train-pt queries and write `pt_counts.tsv` (spec §1.1).
+    /// Count `n_t` over the train-pt queries and write `pt_counts.tsv`.
     Pt(PtArgs),
-    /// Build one arm's ρ chain of pruned `.lsx` artifacts (spec §2, §4.2).
+    /// Build one arm's ρ chain of pruned `.lsx` artifacts.
     Build(BuildArgs),
-    /// Independently re-derive and check one pruned artifact (spec §4.2).
+    /// Independently re-derive and check one pruned artifact.
     Verify(VerifyCliArgs),
     /// Check that artifacts carry current verification stamps (no decoding); prints one JSON
     /// line per artifact and fails if any is not current.
     StampCheck(StampCheckArgs),
-    /// Print the digest of a resolved config (after the Phase 2 record check), so scripts can
+    /// Print the digest of a resolved config (after the sweep record check), so scripts can
     /// compare it with `config_sha256` in stamps.
     ConfigDigest(ConfigDigestArgs),
 }
@@ -59,7 +59,7 @@ pub struct ConfigDigestArgs {
     config: String,
 }
 
-/// The resolved config `id`, required to equal its Phase 2 record, and its digest.
+/// The resolved config `id`, required to equal its quantization sweep record, and its digest.
 fn resolved_config(
     configs: &Path,
     phase2_configs: &Path,
@@ -72,7 +72,7 @@ fn resolved_config(
     let records = crate::lsx::load_records(phase2_configs, &HashSet::from([id]))?;
     ensure!(
         records[id].config.as_ref() == Some(&config),
-        "config {id} differs from its Phase 2 record"
+        "config {id} differs from its sweep record"
     );
     let digest = prune_meta::config_digest(&config)?;
     Ok((config, digest))
@@ -91,7 +91,7 @@ fn config_digest_cmd(a: &ConfigDigestArgs) -> Result<()> {
 pub struct StampCheckArgs {
     #[arg(long, required = true, num_args = 1..)]
     lsx: Vec<PathBuf>,
-    /// Check only the Phase 3 `lsx verify --decode` stamp (the unpruned base).
+    /// Check only the `lsx verify --decode` stamp (the unpruned base).
     #[arg(long)]
     phase3_only: bool,
 }
@@ -108,7 +108,7 @@ fn stamp_record(lsx: &Path, phase3_only: bool) -> Result<serde_json::Value> {
             "ok": true,
             "phase3_only": true,
             "lsx_sha256": sha256_file(lsx)?,
-            // Not covered by the Phase 3 stamp; scripts compare it with the source vocabulary.
+            // Not covered by the decode stamp; scripts compare it with the source vocabulary.
             "vocab_sha256": sha256_file(&rinv::vocab_path(lsx))?,
         }));
     }
@@ -365,7 +365,7 @@ fn pt(a: &PtArgs) -> Result<()> {
         qs.len(),
         roster.len()
     );
-    // Sums in roster order (spec §1.2 `qw`; chunk B review, Sol F8).
+    // Sums in roster order, so the `qw` arm is deterministic.
     let qs = {
         let pos: HashMap<&str, usize> = roster
             .iter()
@@ -399,7 +399,7 @@ fn pt(a: &PtArgs) -> Result<()> {
         fs::create_dir_all(dir)?;
     }
     // Created exclusively before the guard is armed, so the guard only removes what this
-    // invocation created (chunk B round 2, Sol R2-10).
+    // invocation created.
     let tmp_path = rinv::sidecar(&a.out, &format!(".tmp-{}", std::process::id()));
     let file = fs::File::create_new(&tmp_path)
         .with_context(|| format!("reserve temporary {tmp_path:?}"))?;
@@ -552,12 +552,12 @@ pub struct BuildArgs {
     index: PathBuf,
     #[arg(long, value_enum)]
     model: Model,
-    /// Phase 2 config id (`kmeans-pt-p2-b4`).
+    /// Quantization config id (`kmeans-pt-p2-b4`).
     #[arg(long)]
     config: String,
     #[arg(long, default_value = "scripts/phase2_configs.json")]
     configs: PathBuf,
-    /// Phase 2 `configs.jsonl` (fit fingerprint of the unpruned grid).
+    /// The sweep's `configs.jsonl` (fit fingerprint of the unpruned grid).
     #[arg(long)]
     phase2_configs: PathBuf,
     #[arg(long)]
@@ -590,7 +590,7 @@ pub struct BuildArgs {
     /// Clean up what a killed build left behind: abandoned artifact and run staging
     /// directories, and side files (`.vocab`, `meta.json`) of an artifact whose `.lsx` (always
     /// published last) is absent. Only for a caller that guarantees no other build of these
-    /// artifacts runs (the Phase 4 driver holds a kernel lock).
+    /// artifacts runs (the pruning driver holds a kernel lock).
     #[arg(long)]
     recover_interrupted: bool,
 }
@@ -781,7 +781,7 @@ fn fit_one(
     Ok((cbs, fit))
 }
 
-/// The cutoff tie set `{π = τ}` of the artifact, across chain steps (review F1): a step whose
+/// The cutoff tie set `{π = τ}` of the artifact, across chain steps: a step whose
 /// `τ` equals the previous cut's continues the same tie set (its `before` counts only what is
 /// left), a step with a new `τ` starts a fresh one (no earlier step removed a posting with
 /// `π > τ_prev`), and an empty step changes nothing.
@@ -835,7 +835,7 @@ fn entry_exists(path: &Path) -> Result<bool> {
 }
 
 /// What a pruned-f32 run directory was made from: the keep set, `k` and every query set by
-/// hash (`runs.json`; chunk B round 2, Sol R2-03).
+/// hash (`runs.json`).
 fn runs_binding(rec: &PruneRecord, k: usize, set_hashes: &serde_json::Value) -> serde_json::Value {
     serde_json::json!({
         "artifact_id": rec.artifact_id,
@@ -1000,8 +1000,8 @@ fn build(a: &BuildArgs) -> Result<()> {
         "duplicate --set name"
     );
     if let Some(runs) = &a.f32_runs {
-        // Runs and artifacts live in disjoint trees (chunk B review, Sol F6). Both are
-        // created first, so the comparison sees real, symlink-resolved paths (Neon R2-F3).
+        // Runs and artifacts live in disjoint trees. Both are
+        // created first, so the comparison sees real, symlink-resolved paths.
         fs::create_dir_all(runs)?;
         fs::create_dir_all(&a.out)?;
         let (r, o) = (runs.canonicalize()?, a.out.canonicalize()?);
@@ -1148,7 +1148,7 @@ fn build(a: &BuildArgs) -> Result<()> {
     );
     let original_df: Vec<u64> = grid.offsets.windows(2).map(|w| w[1] - w[0]).collect();
     let factors = a.arm.arm().factors(&original_df, total, pt)?;
-    // The same f64 factors drive every step of the chain (chunk A review, Sonnet F3).
+    // The same f64 factors drive every step of the chain.
     let factors_sha256 = {
         let bytes: Vec<u8> = factors
             .iter()
@@ -1166,7 +1166,7 @@ fn build(a: &BuildArgs) -> Result<()> {
         common::peak_rss_bytes() as f64 / 1e9
     );
 
-    // pf / qp: the unpruned Phase 2 fit, frozen for the whole chain.
+    // pf / qp: the unpruned sweep fit, frozen for the whole chain.
     let frozen = if a.pipeline == Pipeline::Pq {
         None
     } else {
@@ -1184,7 +1184,7 @@ fn build(a: &BuildArgs) -> Result<()> {
     } else {
         Weight::Count
     };
-    // Validate every compacted grid, also in release builds (chunk A review, Sonnet F1).
+    // Validate every compacted grid, also in release builds.
     let options = ApplyOptions { validate: true };
     fs::create_dir_all(&a.out)?;
 
@@ -1268,7 +1268,7 @@ fn build(a: &BuildArgs) -> Result<()> {
 
         if p.exists {
             // Resume: the published artifact must be exactly this step. A current verification
-            // stamp vouches for its fit; otherwise the fit is recomputed (Sol R2-07). Its bytes
+            // stamp vouches for its fit; otherwise the fit is recomputed. Its bytes
             // are checked by `verify`, which every consumer requires.
             let old = PruneRecord::read_from_meta(&p.meta)?;
             let stamped = prune_meta::read_verified(&p.lsx).is_ok_and(|v| v.record == old);
@@ -1298,7 +1298,7 @@ fn build(a: &BuildArgs) -> Result<()> {
             let (cbs, fit) = fit_one(&grid, &config, frozen.as_ref(), gmax)?;
             record_out.fit_fingerprint = cbs.fingerprint();
             if removed_count == 0 {
-                // Identity: the grid is the unpruned one, so the Phase 2 fit must reappear.
+                // Identity: the grid is the unpruned one, so the sweep fit must reappear.
                 record.check_fit(&config, &cbs)?;
             }
             record_out.validate()?;
@@ -1421,7 +1421,7 @@ pub struct VerifyCliArgs {
 
 #[cfg(test)]
 mod tests {
-    //! Spec §9 tests 7–8: end to end on a toy rinv (`pt` → `build` for pq/pf/qp/a0c →
+    //! End-to-end tests on a toy rinv (`pt` → `build` for pq/pf/qp/a0c →
     //! `verify`), the identity gate, pruned-f32 = exhaustive search on an equivalent
     //! `InvertedIndex`, MaxScore ≡ exhaustive, and verifier rejections.
     use super::*;
@@ -1496,7 +1496,7 @@ mod tests {
         let configs =
             Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/phase2_configs.json");
 
-        // Phase 2 style record of the unpruned fit.
+        // Sweep-style record of the unpruned fit.
         let grid = GridIndex::from_inverted(rinv::load(&rinv).unwrap()).unwrap();
         let cfg = load_configs(&configs)
             .unwrap()
@@ -1930,7 +1930,7 @@ mod tests {
         assert_eq!(counts.n, 60);
         assert!(counts.counts[1] >= 1, "q7's repeated t1 counts once");
 
-        // ---- Phase 3 base and the identity gate ----
+        // ---- Unpruned base index and the identity gate ----
         crate::lsx::run(LsxCmd::Build(crate::lsx::BuildArgs {
             index: fx.rinv.clone(),
             model: Model::Deepimpact,
@@ -2226,7 +2226,7 @@ mod tests {
             assert_eq!(fs::read(got).unwrap(), fs::read(want).unwrap(), "ρ={rho}");
         }
 
-        // ---- MaxScore ≡ exhaustive (Phase 3 harness) ----
+        // ---- MaxScore ≡ exhaustive (same harness as the base index) ----
         let r020 = lsx(&fx, "pq", "a1", 20);
         let ex = fx.root.join("ex.trec");
         lsx_search(

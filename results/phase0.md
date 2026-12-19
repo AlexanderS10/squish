@@ -1,7 +1,7 @@
 # Gate 0 — Raw `f32` Exhaustive Oracle (2026-11-29) — **PASSED**
 
-Reproduce: `scripts/gate0.sh` (raw numbers in `gate0.tsv`, per-run search stats in `*.search.json`).
-Exhaustive TAAT search, k = 1000, 12 threads, `trec_eval` 10.0 with the flags in `AGENTS.md`.
+Reproduce: `scripts/gate0.sh` (raw numbers in `phase0/gate0.tsv`, per-run search stats in `phase0/*.search.json`).
+Exhaustive TAAT search, k = 1000, 12 threads, `trec_eval` 10.0 with the flags listed in the README.
 
 ## Effectiveness vs. published references
 
@@ -21,7 +21,7 @@ once ties are allowed for. Max |score diff| = 1.1e-5 (`f32` summation order).
 
 The BM25 analyzer approximates Lucene's (Porter2 stemmer instead of Porter, and no accent folding). It still lands within 0.001 MRR@10 on Dev and
 0.008 nDCG@10 on DL. DeepImpact comes in about 0.002 above Pyserini. Plausible causes are tie-breaking and exact `f32` accumulation.
-Either way, it confirms the downloaded archive is the genuine DeepImpact corpus, despite the MD5 discrepancy noted in `DATA.md`.
+Either way, it confirms the downloaded archive is the genuine DeepImpact corpus, despite the MD5 discrepancy noted in the README ("Data").
 
 ## Index statistics (same 8,841,823 passages, docID = MS MARCO pid)
 
@@ -58,7 +58,7 @@ would help if exhaustive sweeps become a bottleneck.
 
 ## Review
 
-Spec: `docs/phase0-spec.md`. Implementation: Sonnet writer. Independent review: Gemini 4 Neon, with 0 critical findings and 2 important ones,
+Design spec: git history, commit `79227f6`. Implementation: Sonnet writer. Independent review: Gemini 4 Neon, with 0 critical findings and 2 important ones,
 both fixed with regression tests:
 1. SPLADE's dropped-posting counter was double-counted across the 2 inversion passes. The value was 0 anyway, so no results changed.
 2. The ground-truth checker used the last score instead of the 10th score for lists shorter than 10. Every list had 10 entries, so no results changed.

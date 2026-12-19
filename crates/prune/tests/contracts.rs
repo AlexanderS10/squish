@@ -142,7 +142,7 @@ fn integer_to_f64_boundaries_and_missing_qsum() {
     for arm in [Arm::A1, Arm::A0p5, Arm::Am1] {
         assert!(arm.factors(&[1], 1, &counts).is_err());
     }
-    // The df table must sum to P (review F7), so the boundary P is split over two terms.
+    // The df table must sum to P, so the boundary P is split over two terms.
     let p = (1u64 << 53) - 1;
     assert_eq!(
         Arm::Df.factors(&[1, p - 1], p, &counts).unwrap()[0],
@@ -244,12 +244,12 @@ fn tsv_round_trip_and_refusals() {
         "0\t1\tbff0000000000000\n",
         "0\t1\t0000000000000001\n1\t1\n",
         "0\t1\txyz\n",
-        // Review F4: signs and redundant zeros are not canonical.
+        // Signs and redundant zeros are not canonical.
         "+0\t1\n",
         "0\t+1\n",
         "00\t1\n",
         "0\t1\t+000000000000001\n",
-        // Chunk B review (Sol F8): one canonical grammar, lowercase hex only.
+        // One canonical grammar, lowercase hex only.
         "0\t1\t3FF0000000000000\n",
     ] {
         assert!(
@@ -268,7 +268,7 @@ fn tsv_round_trip_and_refusals() {
 
 #[test]
 fn df_arm_needs_the_original_df_table() {
-    // Review F7: a pruned df table with the original P is refused.
+    // A pruned df table with the original P is refused.
     let pt = PtCounts {
         n: 1,
         counts: vec![],

@@ -1,6 +1,6 @@
 # Phase 4: Cost-Aware Static Pruning on 4-Bit Learned Sparse Indexes
 
-Spec: `docs/phase4-static-pruning-spec.md` (revision 3). No experiments have run yet.
+Design spec: git history, commit `3187d59` (revision 3), committed before any experiments ran. It fixes the primary tests in advance.
 
 ## Verification
 

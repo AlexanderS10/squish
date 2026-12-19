@@ -1,4 +1,4 @@
-//! Query execution over a compressed `.lsx` index (Phase 3 spec §4–5, §8).
+//! Query execution over a compressed `.lsx` index.
 //!
 //! * [`LsxCursor`] adapts `index::lsx::ListCursor` to [`PostingCursor`] (positioned on its first
 //!   posting; exhaustive scans decode whole code blocks).
@@ -320,8 +320,8 @@ pub fn search_all<const COUNT: bool>(
         .collect()
 }
 
-/// Touches one byte per 4 KiB page of `bytes` so the mapping is resident before timing (spec §8;
-/// `madvise(WILLNEED)` is only advisory on macOS). Returns a checksum to defeat elision.
+/// Touches one byte per 4 KiB page of `bytes` so the mapping is resident before timing
+/// (`madvise(WILLNEED)` is only advisory on macOS). Returns a checksum to defeat elision.
 pub fn prefault(bytes: &[u8]) -> u64 {
     let mut sum = 0u64;
     for chunk in bytes.chunks(4096) {
@@ -360,7 +360,7 @@ mod tests {
     }
 
     /// Compressed exhaustive and MaxScore (every order, k, block size and packing) equal the
-    /// codec-free in-memory reference with the same fixed-point LUTs (spec §5, §9.7).
+    /// codec-free in-memory reference with the same fixed-point LUTs.
     #[test]
     fn compressed_search_equals_in_memory_reference() {
         let dir = TempDir::new("lsx-engine");

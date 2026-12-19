@@ -8,7 +8,7 @@
 //! decided by [`common::docno_lex_key`], an integer whose order equals the docno string order.
 //!
 //! The collector is generic over the score type ([`RankScore`]): `f32` for the float scorers
-//! ([`TopK`], Phases 0-2) and `u32` for the fixed-point scorers of Phase 3 ([`TopKU32`]), whose
+//! ([`TopK`]) and `u32` for the fixed-point scorers ([`TopKU32`]), whose
 //! integer scores must never pass through `f32` (it merges integers above `2^24`).
 
 use common::{DocId, ScoredDoc, docno_lex_key, rank_cmp};
@@ -103,7 +103,7 @@ pub struct TopKOf<S: RankScore> {
 
 /// The `f32` collector of Phases 0-2.
 pub type TopK = TopKOf<f32>;
-/// The fixed-point collector of Phase 3.
+/// The fixed-point collector.
 pub type TopKU32 = TopKOf<u32>;
 
 impl<S: RankScore> TopKOf<S> {

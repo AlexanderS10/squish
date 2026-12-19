@@ -1,4 +1,4 @@
-//! Layout arithmetic shared by the byte writer and the Phase 2 space model.
+//! Layout arithmetic shared by the byte writer and the quantization sweep's space model.
 
 use common::DocId;
 
@@ -85,7 +85,7 @@ pub fn header_bytes(section_sizes: &[u64]) -> u64 {
             .sum::<u64>()
 }
 
-/// The `2^b` points of the implied linear codebook of range `r` (spec §7), written into `out`
+/// The `2^b` points of the implied linear codebook of range `r` (used by setting B), written into `out`
 /// (cleared first): `r_i = round_to_nearest_f32((i + 1) * r / 2^b)` for `i < 2^b - 1`, computed in
 /// `f64` (the product of a 24-bit `f32` and an integer `<= 256`, and the division by a power of
 /// two, are exact, so there is exactly one rounding), and `r_{2^b - 1} := r`.

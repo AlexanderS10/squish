@@ -1,5 +1,5 @@
 //! Exhaustive (exact) retrieval over a raw `f32` [`index::InvertedIndex`], the SPLADE
-//! ground-truth checker, the Phase 2 quantized scorers, and the Phase 3 fixed-point exhaustive
+//! ground-truth checker, the quantized scorers, and the fixed-point exhaustive
 //! and MaxScore scorers ([`fixed`], [`lsx_search`]).
 //!
 //! This is the *oracle* of the project: later quantized / pruned / MaxScore results are compared

@@ -107,7 +107,7 @@ pub(super) struct Encoded {
 }
 
 /// Encodes one posting list into its directory and payload bytes, reusing scratch. Shared by the
-/// base writer and the clipping sidecar writer so both emit the same §2 list layout.
+/// base writer and the clipping sidecar writer so both emit the same list layout.
 pub(super) struct ListEncoder {
     pub directory: Vec<u8>,
     pub payload: Vec<u8>,

@@ -2,7 +2,7 @@
 # Download and verify every external dataset used by the project.
 #
 # Sources were vetted for provenance and format safety on 2026-11-28
-# (see DATA.md). Each file is checked against a published checksum where one
+# (see README.md, "Data"). Each file is checked against a published checksum where one
 # exists. Nothing is extracted here: archives are only downloaded and verified.
 # Extraction happens separately, after the archive member list has been
 # inspected.

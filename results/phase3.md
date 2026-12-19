@@ -1,6 +1,6 @@
 # Phase 3: Serialized Block Index, Fixed-Point MaxScore & Postings Clipping
 
-Spec: `docs/phase3-index-maxscore-spec.md` (revision 2). No experiments have run yet.
+Design spec: git history, commit `f194759` (revision 2), written before any experiments ran.
 
 ## Verification
 
@@ -12,7 +12,7 @@ Primary sources: the paper PDF (aclanthology 2022.findings-emnlp.205) and `githu
 - **Recipe:** the paper pairs clipping with threshold priming and decreasing list-length ordering.
 - **Discrepancy:** the repo's `compute_splits.py` uses `sorted[int(len/p) − 1]`, which allows at most m − 1 high
   postings. We follow the paper's text.
-- **Correction to `AGENTS.md`:** SPLADE clipping *was* tested, by Mallia, Suel & Tonellotto (SIGIR 2024, Table 2). It was
+- **Correction to the original plan:** SPLADE clipping *was* tested, by Mallia, Suel & Tonellotto (SIGIR 2024, Table 2). It was
   about 2× slower than plain MaxScore on SPLADE. Our SPLADE runs are a replication with 4-bit codebooks.
 
 ### Spec review (revision 1 → 2; Sol + Neon)

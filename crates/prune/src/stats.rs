@@ -125,7 +125,7 @@ impl StepStats {
             stats.removed_cost_weighted_mass += mass * weight as f64;
             stats.emptied_lists_since_original += u64::from(original > 0 && retained == 0);
         }
-        // Every removal row and pt row must have been consumed (review F8).
+        // Every removal row and pt row must have been consumed.
         ensure!(
             removals.next().is_none() && counts.next().is_none(),
             "removal or pt rows outside the vocabulary or out of order"

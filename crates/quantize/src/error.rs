@@ -1,4 +1,4 @@
-//! Exact, posting-weighted reconstruction / saturation / entropy statistics (spec section 6.3).
+//! Exact, posting-weighted reconstruction / saturation / entropy statistics.
 //!
 //! Everything is summed over the **per-term** histograms with the codebook that term actually
 //! uses ([`TermCodebooks::get`]), by one monotone walk over each term's sorted values

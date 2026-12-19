@@ -1,4 +1,4 @@
-//! Shared types and helpers for the learned-sparse-retrieval (LSR) Phase 0 codebase.
+//! Shared types and helpers for the learned-sparse-retrieval (LSR) engine.
 //!
 //! * [`ranking`] - the canonical result order (`rank_cmp`), which reproduces `trec_eval`'s
 //!   sorting (score descending, then **decimal docno string descending** on exact ties).

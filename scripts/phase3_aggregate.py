@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Aggregate Phase 3 LSX reports and runs into atomic TSV summaries.
+"""Aggregate the compressed-index (LSX) reports and runs into atomic TSV summaries.
 
-Inputs: indexes/lsx, runs/phase3, artifacts/phase3, Phase 2 runs/configs and
+Inputs: indexes/lsx, runs/phase3, artifacts/phase3, the quantization sweep's runs/configs and
 qrels. Outputs: results/phase3/<model>/{space,quality,equiv,latency,clip}.tsv.
 Use --partial for explicitly incomplete plumbing checks; default requires full runs.
 """

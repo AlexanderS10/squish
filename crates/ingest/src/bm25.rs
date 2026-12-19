@@ -35,7 +35,7 @@ use std::ops::Range;
 use std::path::Path;
 use std::time::Instant;
 
-/// Default Lucene BM25 parameters used for the Gate 0 run (Anserini MS MARCO v1 tuned).
+/// Default Lucene BM25 parameters used for the baseline check (Anserini MS MARCO v1 tuned).
 pub const DEFAULT_K1: f64 = 0.82;
 pub const DEFAULT_B: f64 = 0.68;
 

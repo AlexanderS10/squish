@@ -560,7 +560,7 @@ fn setting_b_priming_invariant_is_checked_before_a_stamp_is_issued() {
     // Valid: both high postings sit on the base's two top-code postings (docids 30 and 60).
     let ok = f.write("ok.hi", &[30, 60], &[1, 3], 0.75).unwrap();
     f.verify(&ok).unwrap();
-    // Sol's example: the same high codes attached to low-score documents (code 0 in the base).
+    // Example: the same high codes attached to low-score documents (code 0 in the base).
     // Everything else about the file is structurally valid, so only the invariant rejects it.
     for (name, docs) in [
         ("low-score.hi", [33u32, 63]),

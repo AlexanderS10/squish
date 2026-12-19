@@ -244,7 +244,7 @@ fn q_to_units(q: f64) -> Result<u128> {
     Ok(units)
 }
 
-/// The floor `f(q)` of spec section 4.2: for `q > 0` (percent) the value `v_k` of the smallest
+/// The floor `f(q)`: for `q > 0` (percent) the value `v_k` of the smallest
 /// `k` with cumulative count `>= ceil(q * N / 100)`; for `q = 0` the minimum.
 ///
 /// The rank is computed in exact `u128` arithmetic on the decimal value of `q` (read from its

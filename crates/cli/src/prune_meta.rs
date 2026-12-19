@@ -1,4 +1,4 @@
-//! The `prune` record stored in a Phase 4 artifact's `meta.json` (spec §3), shared by
+//! The `prune` record stored in a pruned artifact's `meta.json`, shared by
 //! `lsr prune build` (writer) and `lsr prune verify` (reader). Pure data: no selection logic.
 
 use anyhow::{Context, Result, bail, ensure};

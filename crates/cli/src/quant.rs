@@ -1,5 +1,4 @@
-//! `lsr quant sweep`: the Phase 2 impact-quantization sweep (spec `docs/phase2-quantize-spec.md`
-//! section 6.1).
+//! `lsr quant sweep`: the impact-quantization sweep.
 //!
 //! ```text
 //! lsr quant sweep --index indexes/<m>.f32.rinv --model <m> --configs scripts/phase2_configs.json
@@ -45,7 +44,7 @@ use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
-/// Overlap is reported at these two depths (spec section 5.3).
+/// Overlap is reported at these two depths.
 const OV_SMALL: usize = 10;
 const OV_LARGE: usize = 1000;
 
@@ -298,7 +297,7 @@ impl Oracle {
     }
 }
 
-/// Aggregated overlap of one config on one set (spec section 5.3).
+/// Aggregated overlap of one config on one set.
 #[derive(Clone, Debug, Default, PartialEq)]
 struct OverlapSummary {
     /// Queries in the set.
@@ -948,7 +947,7 @@ struct Stage2 {
     dup_of: Vec<Option<usize>>,
 }
 
-/// Executes the full Phase 2 quantization sweep: validates inputs and staging roots, loads the
+/// Executes the full quantization sweep: validates inputs and staging roots, loads the
 /// index and query sets, fits codebooks, computes error/space stats, scores all configs in
 /// batches, verifies identity oracle equivalence, and atomically publishes outputs.
 fn sweep(a: SweepArgs) -> Result<()> {

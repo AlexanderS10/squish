@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase 1 figures: BM25 vs. DeepImpact vs. SPLADE-v3.
+"""Diagnostic figures: BM25 vs. DeepImpact vs. SPLADE-v3.
 
 Reads only the summaries under results/phase1/ (written by `lsr profile ...`) and saves PNGs to
 results/phase1/figures/. Every plotted number is also in those CSV / JSON files.

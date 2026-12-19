@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phase 2 sweep for ONE model (spec docs/phase2-quantize-spec.md section 6.4):
+# Quantization sweep for ONE model:
 #   1. lsr quant sweep over the four query sets (dev, train, dl19, dl20). lsr writes into
 #      staging directories and swaps them in only on full success; it REFUSES to start if
 #      results/phase2/<m>, runs/phase2/<m> or artifacts/phase2/<m> exist, unless the extra args

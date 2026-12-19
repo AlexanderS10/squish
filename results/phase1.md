@@ -99,7 +99,7 @@ List size relative to BM25's lexical list (expansion factor), and the share of p
 4. **Clipping:** a few outlier postings set each list's upper bound (§2.3). This motivates `high_t`/`low_t` clipping for both MaxScore and exception coding.
 
 ## 4. Verification of the measurement code
-- **Spec:** `docs/phase1-profiler-spec.md`; implemented by the Sonnet writer.
+- **Design spec:** git history, commit `79227f6`; implemented by the Sonnet writer.
 - **Terra reviews (GPT-6.1), in parts, while Neon was still blocked by account verification:**
   - Encoder/plot scripts: 2 findings, both fixed. The encoder verification now enforces pass/fail thresholds and runs before any downstream encoding. The floor CDF is labelled as binned, with exact points overlaid.
   - Comparison code, CLI, and plot field mapping: 1 minor finding, fixed (histogram filenames are now injective). Profiler tests: 32 passed.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A stand-in for `target/release/lsr` that ENFORCES the Rust contracts the Phase 4 driver depends on (test sandbox only).
+"""A stand-in for `target/release/lsr` that ENFORCES the Rust contracts the static-pruning driver depends on (test sandbox only).
 
 Implements `prune pt | build | verify | stamp-check`, `lsx search | bench`. It writes small deterministic files, and refuses
 (exit 2, message on stderr) exactly what the real tool refuses: a missing roster / qid list, a `--nested-with` or

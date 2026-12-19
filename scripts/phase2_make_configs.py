@@ -1,4 +1,4 @@
-"""Writes the Phase 2 quantization config grid (spec §4.4, rev. 2) to scripts/phase2_configs.json.
+"""Writes the quantization config grid (110 configs per model) to scripts/phase2_configs.json.
 
 Usage: python3 -I scripts/phase2_make_configs.py
 """

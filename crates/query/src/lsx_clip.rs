@@ -1,4 +1,4 @@
-//! Query planning over a clipped layout: a base `.lsx` plus its `.hi` sidecar (Phase 3 spec §6).
+//! Query planning over a clipped layout: a base `.lsx` plus its `.hi` sidecar.
 //!
 //! A clipped term contributes two cursors, **low** (over the base list) and **high** (over the
 //! sidecar list), with their own LUTs and bounds; MaxScore treats them as independent lists.
@@ -16,7 +16,7 @@
 //! * **Zero-bound high lists** (setting A): when the cap and the maximum round to the same
 //!   fixed-point score (`ub_high == 0`), the high cursor and LUT are never built; the planner
 //!   tells the plan ([`Plan::note_skipped_zero_ub`]) so `QueryStats::dropped_zero_ub` is exact.
-//! * **Priming** (`prime_k`, spec §5): `thr0 = max { ub_low(t) : t clipped, |H(t)| ≥ k }`. Each of
+//! * **Priming** (`prime_k`): `thr0 = max { ub_low(t) : t clipped, |H(t)| ≥ k }`. Each of
 //!   the `≥ k` high documents scores at least `ub_low(t)` (its low code is the term's top low
 //!   code in both settings; `verify --hi` establishes it for setting B), so a document bounded below
 //!   `thr0` cannot enter the top `k`.

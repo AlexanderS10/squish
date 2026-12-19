@@ -1,5 +1,5 @@
 //! `lsr lsx search` and `lsr lsx bench`: fixed-point exhaustive / MaxScore queries over a
-//! verified `.lsx` index (Phase 3 spec §5, §8).
+//! verified `.lsx` index.
 //!
 //! * `search` runs a query set in parallel (quality and equivalence runs). With
 //!   `--check-against RUN` every query's result must equal the first `k` entries of that exact
@@ -453,7 +453,7 @@ fn common<'a>(q: &'a QueryFlags, n: usize, clip: Option<ClipReport>) -> Common<'
 }
 
 /// Sidecar facts and the `UB_low / UB_orig` distribution over this query set's clipped
-/// query-term occurrences (spec §6), reported with every clipped run.
+/// query-term occurrences, reported with every clipped run.
 #[derive(Serialize)]
 struct ClipReport {
     mode: ClipMode,

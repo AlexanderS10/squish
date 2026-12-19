@@ -66,7 +66,7 @@ pub fn exhaustive_search(index: &InvertedIndex, queries: &QuerySet, k: usize) ->
         .collect()
 }
 
-/// Aggregate statistics of a search run (serialized into `results/*.search.json`).
+/// Aggregate statistics of a search run (serialized into `results/**/*.search.json`).
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct SearchStats {
     pub num_queries: usize,

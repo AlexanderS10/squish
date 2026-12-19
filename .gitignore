@@ -26,9 +26,6 @@ logs/
 .env
 .env.*
 
-# Agent instructions (local only)
-AGENTS.md
-
 # Phase 2 sweep transients (staging / parked generations, selection locks)
 *.staging-*/
 *.old-*/

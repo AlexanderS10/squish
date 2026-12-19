@@ -46,7 +46,7 @@ impl Arm {
             }
             Self::Df => {
                 ensure!(total_postings < EXACT_LIMIT, "P must be below 2^53");
-                // The df table must be the unpruned one that P describes (review F7).
+                // The df table must be the unpruned one that P describes.
                 ensure!(
                     grid_df.iter().try_fold(0u64, |a, &d| a.checked_add(d)) == Some(total_postings),
                     "df arm needs the original df table (sum of df != P)"

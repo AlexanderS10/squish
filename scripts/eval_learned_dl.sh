@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phase 1: TREC DL 2019/2020 for the learned models (needs encoded / preprocessed queries) and the
+# TREC DL 2019/2020 for the learned models (needs encoded / preprocessed queries) and the
 # SPLADE re-encoding consistency check on Dev Small. Writes results/phase1/learned_eval.tsv.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -26,7 +26,7 @@ dev splade-v3.f32.dev-reenc
 python3 -I scripts/run_overlap.py runs/splade-v3.f32.dev-reenc.trec runs/splade-v3.f32.dev.trec \
     --min-overlap10 0.95 > results/phase1/splade_reencoded_overlap.json
 a=$(awk '$1=="splade-v3.f32.dev-reenc" && $3=="MRR@10"{print $4}' "$OUT")
-b=$(awk '$1=="splade-v3.f32.dev" && $3=="MRR@10"{print $4}' results/gate0.tsv)
+b=$(awk '$1=="splade-v3.f32.dev" && $3=="MRR@10"{print $4}' results/phase0/gate0.tsv)
 num='^[0-9]+(\.[0-9]+)?$'
 [[ $a =~ $num && $b =~ $num ]] \
   || { echo "ENCODER GATE FAILED: MRR@10 row missing (re-encoded '$a', bundled '$b')" >&2; exit 1; }

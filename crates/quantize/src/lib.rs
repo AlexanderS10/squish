@@ -1,5 +1,4 @@
-//! Phase 2: impact quantization codebooks and exact space accounting
-//! (spec `docs/phase2-quantize-spec.md`).
+//! Impact quantization codebooks and exact space accounting.
 //!
 //! * [`hist`] - per-term value counts ([`hist::TermCounts`]), the global histogram
 //!   ([`hist::Hist`]) and the posting-percentile floor.
@@ -10,7 +9,7 @@
 //! * [`config`] - [`config::QuantConfig`] (the tracked JSON grid), [`config::TermCodebooks`]
 //!   (global + hybrid per-term codebooks) and [`config::fit_config`].
 //! * [`error`] - exact, posting-weighted reconstruction / saturation / entropy statistics.
-//! * [`space`] - exact byte accounting of the 128-posting-block layout that Phase 3 writes.
+//! * [`space`] - exact byte accounting of the 128-posting-block layout that the `.lsx` writer emits.
 //!
 //! Everything operates on a [`index::GridIndex`], i.e. on each list's *distinct* values with
 //! their counts, so a sweep over 110 configurations never touches 1.5 billion floats.

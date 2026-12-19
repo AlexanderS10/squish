@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compute paired tie-aware randomization tests from Phase 3 exhaustive runs.
+"""Compute paired tie-aware randomization tests from the compressed-index exhaustive runs.
 
 Inputs: runs/phase3/<model>/<set> and benchmark qrels. Output: atomic
 results/phase3/significance.tsv. Tests use 10,000 two-sided permutations, seed 13.

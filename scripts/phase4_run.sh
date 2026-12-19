@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Phase 4 driver (cost-aware static pruning on 4-bit learned sparse indexes). Spec: docs/phase4-static-pruning-spec.md.
+# Driver for cost-aware static pruning on 4-bit learned sparse indexes).
 #
 #   scripts/phase4_run.sh [--detach] <deepimpact|splade> <stage>...
 #
-# Stages (spec §8), in dependency order:
+# Stages, in dependency order:
 #   ptset   train-pt qid list + query payloads (scripts/phase4_make_ptset.py); skipped only when the v2 manifest and EVERY
 #           file it names (inputs, outputs, exclusions, payloads) match the disk
 #   pt      `lsr prune pt` -> results/phase4/<m>/pt_counts.tsv (the manifest is enforced by lsr; --qsum on splade). A cached
 #           file is reused only if its header equals the CURRENT manifest, qid list, model and `<rinv>.vocab`
 #   build   prepares the rosters, runs the identity gate (r100 into an attempt-specific scratch dir, byte-compared with the
-#           Phase 3 base, success record bound to the base hash, inputs and fit fingerprint), then ONE call per arm chain
+#           unpruned base, success record bound to the base hash, inputs and fit fingerprint), then ONE call per arm chain
 #           with the FULL requested rho list (lsr resumes: kept steps must equal their record, a missing run directory is
 #           rewritten, a partial artifact is refused here and there). The pq-a1 chain (r075..r020) is verified in order
 #           before the cost-matched pq-a0c chain is built (it needs stamped references)
@@ -21,19 +21,19 @@
 #   quality fixed-point exhaustive k=1000 on Dev/DL19/DL20 for every artifact (P5)
 #   equiv   MaxScore ubdf --check-against the exhaustive run, --count, k=10 and 1000 (P6: pq P1 + P1c artifacts); no run files
 #   timing  freezes results/phase4/<m>/timing_plan.json from the TRAIN pilot (projection, seven-hour rule, pilot RSS decision; only an OK plan is frozen)
-#   bench   latency sessions (spec §6): per k x rho, arms from the frozen plan, seeded mirrored permutation, thermal pre-run,
+#   bench   latency sessions: per k x rho, arms from the frozen plan, seeded mirrored permutation, thermal pre-run,
 #           anchors; unique attempt names; one atomic terminal record (VALID/INVALID + reason) per attempt
-#   order   spec §6.3 order sensitivity on pq-a1-r020 (Train, first 1,000 of train_tune5k), same session machinery
+#   order   order sensitivity on pq-a1-r020 (Train, first 1,000 of train_tune5k), same session machinery
 #   aggregate | signif | plots   scripts/phase4_aggregate.py MODEL | phase4_signif.py (both models) | plot_phase4.py
 #           (all refused with PILOT=1; signif/plots/cleanup need the aggregator's completion manifest)
-#   cleanup lists (CONFIRM_CLEANUP=1 deletes) Dev runs that spec §8 drops after aggregation
+#   cleanup lists (CONFIRM_CLEANUP=1 deletes) Dev runs that are dropped after aggregation
 # (The held-out train_tune5k cost is computed by the aggregator directly from the df tables: there is no `cost` stage.)
 #
 # Every search output group (run, report, perquery, roster) gets a `.done.json` written LAST (artifact hash from
 # stamp-check, query / qid-list / roster / reference hashes, arguments, output hashes). A rerun skips a group only when its
 # record matches now; an ENTIRE empty run is a loud failure (per-topic empty results are normal).
 #
-# Environment: PILOT=1 (pilot, spec §10: pq-a0/pq-a1 chains 75,50,20; pruned-f32 on DL19/DL20, quality on DL19/DL20 + first
+# Environment: PILOT=1 (pilot: pq-a0/pq-a1 chains 75,50,20; pruned-f32 on DL19/DL20, quality on DL19/DL20 + first
 #   1,000 Dev; one Train timing session; every output goes to a separate -pilot root so it never enters a table), DRY_RUN=1
 #   (print every command to stderr, run nothing, write nothing), SETS="dev dl19 dl20", NO_COOLDOWN=1, PRERUN_SECONDS=90,
 #   (LATENCY_QIDS is refused), PY=python, LSR=path/to/lsr, DETACH_WRAPPER="/usr/bin/caffeinate -i".
@@ -54,10 +54,10 @@
 # Nothing else CPU-heavy may run during `bench`/`order`: the driver refuses to start when another lsr/cargo/rustc runs.
 #
 # The lock is also what makes the stage-level caches safe: while the driver runs, nothing else changes an artifact, so each
-# artifact (and the Phase 3 base) is stamp-checked ONCE per stage and its record reused; the check still precedes every use.
+# artifact (and the unpruned base) is stamp-checked ONCE per stage and its record reused; the check still precedes every use.
 #
 # Peak RSS: every lsr command (build, verify, search, bench, order) and the aggregator run under `/usr/bin/time -l`; both
-# `maximum resident set size` and `peak memory footprint` go to artifacts/<p4>/<m>/rss.jsonl and the 24 GB abort rule (spec §4.3)
+# `maximum resident set size` and `peak memory footprint` go to artifacts/<p4>/<m>/rss.jsonl and the 24 GB abort rule
 # is enforced on the FOOTPRINT (macOS max RSS also counts clean mmapped file pages; max RSS is the fallback when no footprint is
 # printed, and the row says so). A row above the limit aborts the stage whatever the command's exit status; only rc=0 rows
 # count towards coverage. Every FULL stage first requires that the pilot measured build, verify, search and bench peaks below
@@ -86,7 +86,7 @@ fi
 if [[ ${1:-} == --detach ]]; then
  shift
  [[ $# -ge 2 ]] || { echo 'usage: phase4_run.sh --detach MODEL STAGE...' >&2; exit 2; }
- # A dry run writes nothing: it never creates logs/ and never forks a detached driver (R5-3).
+ # A dry run writes nothing: it never creates logs/ and never forks a detached driver.
  if [[ ${DRY_RUN:-0} == 1 ]]; then echo '--detach is refused with DRY_RUN=1 (a dry run writes nothing and starts no process): run it without --detach' >&2; exit 2; fi
  mkdir -p logs   # BEFORE redirecting into it
  dsuffix=''; if [[ ${PILOT:-0} == 1 ]]; then dsuffix=-pilot; fi   # (a `$( [[ ]] && echo )` word would trip `set -e` when false)
@@ -97,7 +97,7 @@ if [[ ${1:-} == --detach ]]; then
  # shellcheck disable=SC2086
  ( nohup /usr/bin/perl -MPOSIX -e 'POSIX::setsid() or die "setsid: $!"; my $pid = fork(); die "fork: $!" unless defined $pid; POSIX::_exit(0) if $pid; exec @ARGV or die "exec: $!"' \
      ${DETACH_WRAPPER:-/usr/bin/caffeinate -i} bash "$self" "$@" > "$dlog" 2>&1 < /dev/null & )
- # Success means "the CHILD started" (R5-06, R6-01), never merely "a process was started" or "the parent acked":
+ # Success means "the CHILD started", never merely "a process was started" or "the parent acked":
  #   1. the child holds the lock and writes `locked <pid>`;
  #   2. the parent writes `ack`;
  #   3. the child starts by renaming `ack` to `started` (one atomic step: claim and confirmation); it runs nothing before.
@@ -136,7 +136,7 @@ model=${1:?usage: phase4_run.sh MODEL STAGE...}; shift
 case $model in
  deepimpact) index=indexes/deepimpact.f32.rinv ;;
  splade) index=indexes/splade-v3.f32.rinv ;;
- *) echo "unknown model: $model (bm25 is out of scope for Phase 4)" >&2; exit 2 ;;
+ *) echo "unknown model: $model (bm25 is out of scope for static pruning)" >&2; exit 2 ;;
 esac
 PILOT=${PILOT:-0}; DRY_RUN=${DRY_RUN:-0}
 if [[ -n ${PY:-} ]]; then :; elif [[ -x .venv/bin/python ]]; then PY=.venv/bin/python; else PY=python3; fi
@@ -191,7 +191,7 @@ if [[ -n ${P4_READY_FILE:-} && $DRY_RUN != 1 ]]; then
 fi
 # The convenience pointer to the latest attempt moves ONLY in the (acknowledged) lock holder.
 if [[ -n ${P4_DETACH_LOG:-} && $DRY_RUN != 1 ]]; then ln -sf "${P4_DETACH_LOG##*/}" "logs/${p4}_${model}.log"; fi
-lsx_root=indexes/lsx/$model                 # Phase 3 base (U) lives here
+lsx_root=indexes/lsx/$model                 # unpruned base (U) lives here
 p4dir=$lsx_root/$p4                         # pruned artifacts (git-ignored)
 run_root=runs/$p4/$model
 f32_root=$run_root/f32
@@ -207,10 +207,10 @@ lsr=${LSR:-target/release/lsr}
 export LSR=$lsr   # the Python helpers run the same binary
 BASE=kmeans-pt-p2-b4.B128.fx
 ORDER=ubdf
-# quality/equivalence sets and pruned-f32 sets (spec §10: the pilot's pruned-f32 runs are on DL19 and DL20 only)
+# quality/equivalence sets and pruned-f32 sets (the pilot's pruned-f32 runs are on DL19 and DL20 only)
 read -r -a sets <<< "${SETS:-$( [[ $PILOT == 1 ]] && echo 'dl19 dl20 dev' || echo 'dev dl19 dl20' )}"
 if [[ $PILOT == 1 ]]; then fsets=(dl19 dl20); else fsets=("${sets[@]}"); fi
-latency_qids=results/phase3/dev_latency1k.qids      # preregistered (spec §6): no override
+latency_qids=results/phase3/dev_latency1k.qids      # preregistered: no override
 
 # ------------------------------------------------------------------------------------------------- helpers
 log() {
@@ -239,7 +239,7 @@ quiet_check() {
 }
 # new_scratch PARENT NAME: a FRESH directory (mktemp -d, never a predictable shared path) under PARENT, registered as ours; its path
 # is returned in $SCRATCH. drop_scratch DIR removes it, and ONLY a registered one: a directory another (older, crashed or still running)
-# invocation left behind -- with its Rust build lock possibly held -- is never touched (R5-05). cleanup_scratch (the EXIT trap) drops
+# invocation left behind -- with its Rust build lock possibly held -- is never touched. cleanup_scratch (the EXIT trap) drops
 # whatever this invocation still owns.
 SCRATCH=''
 new_scratch() {
@@ -267,7 +267,7 @@ base_rec_file=$art_root/.base-stamp.$$.json
 memo_file=$art_root/.stamp-memo.$$.json     # per-STAGE memo of the artifacts `plan_consistent` already stamp-checked (see there)
 inp=()
 scratch_dirs=()     # scratch directories THIS invocation allocated (`new_scratch`): the only ones it ever removes
-bind_file=''        # the pre-launch input binding of the search in flight (`search_one`), removed by the EXIT trap too (R6-2)
+bind_file=''        # the pre-launch input binding of the search in flight (`search_one`), removed by the EXIT trap too
 trap 'rm -f "$inputs_file" "$base_rec_file" "$memo_file" "$art_root/.stamps.$$.json" ${bind_file:+"$bind_file"}; cleanup_scratch' EXIT
 
 # The shared source/config fingerprints (rinv sha256[:16], pt_counts, manifest, vocabulary) are hashed ONCE per stage (the SPLADE
@@ -282,7 +282,7 @@ ensure_inputs() {
  inp=(--inputs "$inputs_file")
 }
 # run_rss stage label cmd...: the command under `/usr/bin/time -l`; BOTH its max RSS and its peak memory footprint are recorded in
-# $rss_file (the 24 GB abort rule, spec §4.3, is enforced on the footprint). A peak above the limit aborts the stage WHATEVER the
+# $rss_file (the 24 GB abort rule is enforced on the footprint). A peak above the limit aborts the stage WHATEVER the
 # command's exit status (exit 4 of rss-record); otherwise the command's own exit status is returned.
 run_rss() {
  local st=$1 lb=$2; shift 2
@@ -292,7 +292,7 @@ run_rss() {
  # (the WORKLOAD of the row -- rho list, f32 sets, algorithm, k, set, passes, warm-up -- is derived from the command's own argv)
  "${P4[@]}" rss-record --file "$rss_file" --stage "$st" --label "$lb" --time-file "$tf" --rc "$rc" --enforce --model "$model" -- "$@" >&2 || rrc=$?
  rm -f "$tf"
- if (( rrc == 4 )); then fail "RSS ABORT in $st/$lb (command exit status $rc): peak above the 24 GB limit (spec §4.3)"; fi
+ if (( rrc == 4 )); then fail "RSS ABORT in $st/$lb (command exit status $rc): peak above the 24 GB limit"; fi
  if (( rc != 0 )); then return "$rc"; fi
  if (( rrc != 0 )); then fail "peak-RSS record of $st/$lb failed"; fi
 }
@@ -319,9 +319,9 @@ PLAN=$("${P4[@]}" plan "$model" ${pilot_flag[@]+"${pilot_flag[@]}"})
 plan_rows() { printf '%s\n' "$PLAN"; }
 chain_rows() { plan_rows | awk -F'\t' -v c="$1" '$6 == c'; }
 lsx_path() { if [[ $1 == "$BASE" ]]; then echo "$lsx_root/$1.lsx"; else echo "$p4dir/$1.lsx"; fi; }
-# The current-stamp test is `lsr prune stamp-check` (Phase 3 stamp bound to dev/inode/mtime/hash + the prune stamp bound to
+# The current-stamp test is `lsr prune stamp-check` (base verification stamp bound to dev/inode/mtime/hash + the prune stamp bound to
 # the .lsx, meta.json and .vocab hashes), never an mtime or an existence test.
-# The Phase 3 BASE is stamp-checked ONCE per stage (its record, with vocab_sha256, goes to `stamps` / session / timing-plan calls
+# The unpruned BASE is stamp-checked ONCE per stage (its record, with vocab_sha256, goes to `stamps` / session / timing-plan calls
 # via --base-record); every other artifact once per stage too (`require_stamps` memo, or the record `plan_consistent` already holds).
 # Safe because this driver holds the kernel lock for hours: nothing else rebuilds or re-verifies an artifact meanwhile. The check
 # still happens before the first use in each stage.
@@ -331,7 +331,7 @@ ensure_base_stamp() {
   ensure_inputs
   local line err; err=$(mktemp "$art_root/.stamperr.XXXXXX")
   if ! line=$("${P4[@]}" stamp-for --phase3-only --inputs "$inputs_file" "$lsx_root/$BASE.lsx" 2>"$err"); then
-   local msg; msg=$(tail -c 400 "$err"); rm -f "$err"; fail "the Phase 3 base has no current stamp / vocabulary: $msg"
+   local msg; msg=$(tail -c 400 "$err"); rm -f "$err"; fail "the unpruned base has no current stamp / vocabulary: $msg"
   fi
   rm -f "$err"; printf '%s\n' "$line" > "$base_rec_file"
  fi
@@ -367,7 +367,7 @@ plan_consistent() { # ids...: stamps equal the plan (nested_with / cost_match_fr
  fi
  rm -f "$rf"; stamp_id=''
  # A file under a MEMOIZED stamp (lsx, vocab, meta, stamps) changed identity since the stamp-check hashed it: never "not current, so
- # verify again" (that would paper over the change), always an abort that names the file (R4-03).
+ # verify again" (that would paper over the change), always an abort that names the file.
  if (( prc == 5 )); then fail "$PLAN_WHY"; fi
  return 1
 }
@@ -388,7 +388,7 @@ prep_lists() {
  fi
  run "${P4[@]}" first-n results/phase2/train_tune5k.qids 1000 "$art_root/train-first1000.qids"
  if [[ -f artifacts/phase3/train-pilot.qids && $DRY_RUN != 1 ]]; then
-  cmp -s artifacts/phase3/train-pilot.qids "$art_root/train-first1000.qids" || fail 'Train timing roster differs from the Phase 3 order-selection roster'
+  cmp -s artifacts/phase3/train-pilot.qids "$art_root/train-first1000.qids" || fail 'Train timing roster differs from the order-selection roster'
  fi
 }
 write_roster() { # set out
@@ -435,7 +435,7 @@ search_one() {
   rm -f "$done_rec"
  fi
  mk "$run_root/$set" "$art_root/reports" "$art_root/perquery"
- # R5-03: the query payload, qid file, restriction list and exhaustive reference are hashed and their file identities captured BEFORE the
+ # The query payload, qid file, restriction list and exhaustive reference are hashed and their file identities captured BEFORE the
  # launch; `done write` records THESE hashes and seals only while every identity is still the bound one.
  # (bind_file is global so that the EXIT trap removes it when the search or the driver is killed in between)
  if [[ $DRY_RUN != 1 ]]; then
@@ -491,7 +491,7 @@ identity_gate() {
   if why=$("${P4[@]}" "${gargs[@]}" 2>&1); then log "SKIP identity gate (record $gate is current)"; return 0; fi
   log "identity gate record is stale: $why"
  fi
- [[ $DRY_RUN == 1 ]] || have_stamps "$BASE" || fail 'Phase 3 base lacks its current verification stamp'
+ [[ $DRY_RUN == 1 ]] || have_stamps "$BASE" || fail 'unpruned base lacks its current verification stamp'
  local leftovers; leftovers=$(ls -d "$p4dir"/.identity-scratch-* 2>/dev/null || true)
  if [[ -n $leftovers ]]; then log "NOTE earlier identity scratch dirs remain (a crashed gate; safe to delete): $(echo "$leftovers" | tr '\n' ' ')"; fi
  run_build identity-r100 "$lsr" --threads 12 prune build --index "$index" --model "$model" --config kmeans-pt-p2-b4 --configs scripts/phase2_configs.json \
@@ -499,8 +499,8 @@ identity_gate() {
  if [[ $DRY_RUN == 1 ]]; then
   log "WOULD cmp $scratch/$id.lsx $lsx_root/$BASE.lsx (and .vocab), publish $gate atomically, delete $scratch"; return 0
  fi
- cmp "$scratch/$id.lsx" "$lsx_root/$BASE.lsx" || fail 'identity gate: r100 .lsx differs from the Phase 3 base (scratch kept)'
- cmp "$scratch/$id.lsx.vocab" "$lsx_root/$BASE.lsx.vocab" || fail 'identity gate: r100 .vocab differs from the Phase 3 base (scratch kept)'
+ cmp "$scratch/$id.lsx" "$lsx_root/$BASE.lsx" || fail 'identity gate: r100 .lsx differs from the unpruned base (scratch kept)'
+ cmp "$scratch/$id.lsx.vocab" "$lsx_root/$BASE.lsx.vocab" || fail 'identity gate: r100 .vocab differs from the unpruned base (scratch kept)'
  "${P4[@]}" identity write --model "$model" --gate "$gate" --base-lsx "$lsx_root/$BASE.lsx" --pt "$pt" --ptset-meta "$ptmeta" \
   --rinv-vocab "$index.vocab" --scratch-lsx "$scratch/$id.lsx" --artifact "$id" ${inp[@]+"${inp[@]}"} "${cfgfiles[@]}"
  rm -rf "$scratch"
@@ -570,7 +570,7 @@ verify_one() { # id prev [force]: on return (not DRY) $stamp is the current reco
 }
 
 # Published artifacts are never silently rebuilt over: every one that exists must have been built (meta.json prune record) and
-# verified (its stamp's inputs) against the CURRENT source / config fingerprints, else the stage fails naming it (R3-01).
+# verified (its stamp's inputs) against the CURRENT source / config fingerprints, else the stage fails naming it.
 check_published() {
  if [[ $DRY_RUN == 1 ]]; then log "WOULD CHECK every published artifact's meta.json / stamp inputs against the current inputs"; return 0; fi
  ensure_inputs
@@ -689,7 +689,7 @@ stage_equiv() {
  require_rss_gate
  prep_lists
  local order_file=results/phase3/$model/order.txt
- if [[ -f $order_file && $(cat "$order_file") != "$ORDER" ]]; then fail "Phase 3 selected order $(cat "$order_file"), Phase 4 freezes $ORDER"; fi
+ if [[ -f $order_file && $(cat "$order_file") != "$ORDER" ]]; then fail "the compressed-index runs selected order $(cat "$order_file"), pruning freezes $ORDER"; fi
  local id pl arm rho kind rest s k ref run_path
  while IFS=$'\t' read -r id pl arm rho kind rest; do
   [[ $kind == p1 || $kind == p1c ]] || continue
@@ -730,7 +730,7 @@ bench_one() { # id order k suffix: one single-thread `lsx bench` run (200 warm-u
   --warmup-queries "${WARMUP_QUERIES:-200}" --passes 2 --no-counters-pass --report "$bench_dir/$label.json" --perquery "$bench_dir/$label.tsv" --timings "$bench_dir/$label.timings.tsv")
  run_rss bench "$label" "$lsr" --threads 1 lsx bench "${args[@]}"
 }
-thermal_prerun() { # discarded >= PRERUN_SECONDS single-thread MaxScore on U (spec §6.2): measures nothing, writes nothing
+thermal_prerun() { # discarded >= PRERUN_SECONDS single-thread MaxScore on U: measures nothing, writes nothing
  qargs_for "$bset"
  local args=(--lsx "$(lsx_path "$BASE")" "${qargs[@]}" ${bargs[@]+"${bargs[@]}"} --algo maxscore --order "$ORDER" --k 10 --run-name "phase4$tag" --warmup-queries 0 --passes 1 --no-counters-pass)
  if [[ $DRY_RUN == 1 ]]; then
@@ -823,7 +823,7 @@ stage_bench() {
  else "${P4[@]}" session-arms "$model" 50 --k 10 > /dev/null || fail 'the timing plan is invalid or its pilot RSS decision is not OK'; fi
  for k in ${BENCH_K:-10 1000}; do for rho in ${BENCH_RHOS:-75 50 30 20 10}; do bench_session "$k" "$rho"; done; done
 }
-# The frozen timing plan (spec §10): reproducible projection from the TRAIN pilot; applies the seven-hour rule and records the
+# The frozen timing plan: reproducible projection from the TRAIN pilot; applies the seven-hour rule and records the
 # pilot peak-RSS decision. Both this driver (arms per cell) and the aggregator (expected sessions) read it.
 stage_timing() {
  [[ $PILOT != 1 ]] || fail 'the timing plan is written from the pilot outputs without PILOT=1'
@@ -838,7 +838,7 @@ stage_timing() {
  run "${P4[@]}" timing-plan "$model" --pilot-bench-dir "$pb" --pilot-lsx-dir "$pl" --base-dir "$lsx_root" --nq "$nq" --out "$timing_plan" \
   --audit-dir "$art_root" --rss-file "$pilot_rss_file" ${inp[@]+"${inp[@]}"} ${base_arg[@]+"${base_arg[@]}"}
 }
-# Spec §6.3: order sensitivity (ub, df, ubdf) on pq-a1-r020, Train first 1,000 of train_tune5k, mirrored seeded order.
+# Order sensitivity (ub, df, ubdf) on pq-a1-r020, Train first 1,000 of train_tune5k, mirrored seeded order.
 stage_order() {
  quiet_check
  require_rss_gate
@@ -904,7 +904,7 @@ stage_cleanup() {
  printf '%s\n' "$out" | while IFS= read -r f; do log "$f"; done
 }
 
-# ------------------------------------------------------------------------------------------------- pilot RSS coverage (R4-02, R5-01)
+# ------------------------------------------------------------------------------------------------- pilot RSS coverage
 # The pilot's rss.jsonl decides the full run (`rss-gate`, the timing plan). A kill AFTER a pilot stage published its output but BEFORE
 # the wrapped command's row was recorded leaves a current output without a measurement, and a resumed stage would SKIP it: the
 # coverage would never be completed (and must never be assumed). Coverage is defined by WORKLOAD and PARAMETERS, not by the stage name
@@ -960,7 +960,7 @@ ensure_measured() { # stage: PILOT=1 only; the pilot decision needs a successful
  local st=$1 rs=''
  case $st in build) rs=build ;; verify) rs=verify ;; quality|equiv) rs=search ;; bench|order) rs=bench ;; *) return 0 ;; esac
  [[ $PILOT == 1 ]] || return 0
- if [[ $DRY_RUN == 1 ]]; then log "WOULD REPEAT the required $rs WORKLOAD into scratch if $rss_file holds no successful row of it (R5-01)"; return 0; fi
+ if [[ $DRY_RUN == 1 ]]; then log "WOULD REPEAT the required $rs WORKLOAD into scratch if $rss_file holds no successful row of it"; return 0; fi
  if "${P4[@]}" rss-covered --file "$rss_file" --stage "$rs"; then return 0; fi
  log "RE-MEASURE $rs: the stage output is current but $rss_file holds no successful row of the required $rs workload (a kill between publishing and recording, or another workload only?); repeating exactly that workload into scratch"
  "remeasure_$rs"

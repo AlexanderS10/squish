@@ -1,4 +1,4 @@
-"""Tie-aware re-evaluation of the Phase 2 runs (post-hoc analysis; no new retrieval).
+"""Tie-aware re-evaluation of the quantization sweep runs (post-hoc analysis; no new retrieval).
 
 Usage: python3 -I scripts/phase2_tieaware.py [model ...]  [--jobs 10] [--permutations 10000] [--seed 13]
 

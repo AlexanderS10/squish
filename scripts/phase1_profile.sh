@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Phase 1 runner: profile the BM25, DeepImpact and SPLADE-v3 raw f32 indexes and plot the
-# results (docs/phase1-profiler-spec.md).
+# Profile the BM25, DeepImpact and SPLADE-v3 raw f32 indexes and plot the
+# results.
 #
 #   results/phase1/**     small tracked summaries and figures
 #   artifacts/phase1/**   large per-term tables (git-ignored)
 #
-# Needs the Gate 0 indexes (scripts/gate0.sh). A missing Dev Small oracle run is regenerated.
+# Needs the raw indexes built by scripts/gate0.sh. A missing Dev Small oracle run is regenerated.
 # Safe to re-run: every output is deterministic and simply overwritten.
 # Memory: up to ~12 GB per single-model step, ~20 GB for the three-index comparison.
 #

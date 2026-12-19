@@ -1,4 +1,4 @@
-//! Fixed-point exhaustive search and MaxScore over posting cursors (Phase 3 spec §5).
+//! Fixed-point exhaustive search and MaxScore over posting cursors.
 //!
 //! Both algorithms run over a [`Plan`]: a set of physical cursors (one per query term, or a low
 //! and a high cursor per clipped term), each with a flat-LUT slice of `u32` contributions indexed
@@ -82,7 +82,7 @@ impl CodecCounters {
     }
 }
 
-/// MaxScore cursor order (spec §5); all orders are exact, only the work differs.
+/// MaxScore cursor order; all orders are exact, only the work differs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Order {
     /// `(ub asc, df desc, tiebreak asc)`: the classic order.
@@ -105,7 +105,7 @@ impl std::str::FromStr for Order {
     }
 }
 
-/// Per-query work counters (spec §5). Algorithm counters are collected only when the search
+/// Per-query work counters. Algorithm counters are collected only when the search
 /// runs with `COUNT = true`; `cursors`, `analytical_cost` and `orig_cost` are always set.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct QueryStats {
@@ -150,7 +150,7 @@ pub struct Plan<C> {
     pub(crate) tiebreak: Vec<u64>,
     /// `Σ ub` (checked `<= u32::MAX`).
     ub_total: u64,
-    /// Priming bound (spec §5; 0 = no priming), set through [`Plan::set_thr0`].
+    /// Priming bound (0 = no priming), set through [`Plan::set_thr0`].
     pub(crate) thr0: u32,
     /// `Σ df` of the original query terms (for [`QueryStats::orig_cost`]).
     pub(crate) orig_cost: u64,
@@ -274,7 +274,7 @@ impl<C: PostingCursor> Plan<C> {
     }
 
     /// Sets the priming bound. The caller guarantees that at least `k` documents score `>=` it
-    /// (spec §5, priming); it must not exceed the bounds' sum.
+    /// (threshold priming); it must not exceed the bounds' sum.
     pub fn set_thr0(&mut self, thr0: u32) -> Result<()> {
         ensure!(
             thr0 as u64 <= self.ub_total,
@@ -456,7 +456,7 @@ pub fn exhaustive<C: PostingCursor, const COUNT: bool>(
     plan.top.take_sorted()
 }
 
-/// MaxScore DAAT (spec §5) with exact, strict-`<` pruning. Returns exactly the exhaustive top-k.
+/// MaxScore DAAT with exact, strict-`<` pruning. Returns exactly the exhaustive top-k.
 ///
 /// Contracts relied on: cursors are forward-only; exhausted cursors (`END`) take no part in
 /// candidate selection; each document is offered at most once; the threshold is `thr0` until the
@@ -591,7 +591,7 @@ pub fn maxscore<C: PostingCursor, const COUNT: bool>(
     out
 }
 
-/// In-memory cursor over `(docid, code)` slices: the codec-free reference (spec §5) and the
+/// In-memory cursor over `(docid, code)` slices: the codec-free reference and the
 /// test double for the compressed cursor.
 #[derive(Clone, Debug)]
 pub struct VecCursor<'a> {

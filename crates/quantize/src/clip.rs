@@ -1,7 +1,7 @@
-//! Postings clipping (Phase 3 spec §6–7): the threshold rule, the setting A sidecar builder and
+//! Postings clipping: the threshold rule, the setting A sidecar builder and
 //! checker, and the setting B in-place low grid with its residual sidecar.
 //!
-//! **Rule** (Mackenzie, Mallia, Moffat & Petri, Findings of EMNLP 2022; spec §6). Only lists with
+//! **Rule** (Mackenzie, Mallia, Moffat & Petri, Findings of EMNLP 2022). Only lists with
 //! `df > L_min = 256` are clipped. With `m = floor(df / p)` (`p = 64`) and the list's values sorted
 //! descending `v_(1) >= v_(2) >= ...`, the cap is `c = v_(m+1)`; the high list `H` holds the
 //! postings with `v > c` (at most `m`; ties at `c` stay low only) and the low list keeps *every*

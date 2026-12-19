@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Aggregate Phase 4 artifacts, runs and bench sessions into atomic TSV summaries (spec §5, §8).
+"""Aggregate the static-pruning artifacts, runs and bench sessions into atomic TSV summaries.
 
 Usage: .venv/bin/python -I scripts/phase4_aggregate.py MODEL [--partial] [--no-diag]
 
 Inputs : indexes/lsx/<m>/phase4/*.meta.json (+ both stamps via `lsr prune stamp-check`), runs/phase4/<m>/**,
-         artifacts/phase4/<m>/** (reports, perquery counters, `.done.json` records, bench sessions), the Phase 3 base U
+         artifacts/phase4/<m>/** (reports, perquery counters, `.done.json` records, bench sessions), the unpruned base U
          (indexes/lsx/<m>/kmeans-pt-p2-b4.B128.fx.* and runs/phase3/<m>/<set>/...exhaustive.k1000.trec), the unpruned f32
          oracle runs (runs/<oracle>.f32.<set>.trec), qrels, results/phase4/<m>/{pt_counts.tsv,timing_plan.json}.
 Outputs (final): results/phase4/<m>/{prune,space,quality,cost,equiv,latency,latency_attempts,order_sensitivity,diag,
@@ -23,7 +23,7 @@ Rules implemented here:
   an error (per-topic empty results are scored 0 and counted).
 * Rosters are validated against the SIDECAR roster written from the query file and the recomputed canonical roster. Judged
   topics with no results are scored 0 (`n_no_results`); their flags and zero-valued metric cells are validated.
-* trec_eval flags exactly as AGENTS.md; tie-aware values from phase2_tieaware.py (te twin cross-checked, |diff| <= 1e-4).
+* trec_eval flags exactly as in README.md; tie-aware values from phase2_tieaware.py (te twin cross-checked, |diff| <= 1e-4).
 * Overlap@k is |A_k ∩ R_k| / |R_k| over the JUDGED topics; topics with an empty reference list are excluded and counted.
 * Cost(q) = Σ_{t∈q} df_t from each artifact's own .lsx lexicon, for EVERY query of each roster (empty queries cost 0);
   full-roster mean/median/p95 plus judged-only summaries labeled as such. Cross-checked per qid against the engine's
@@ -31,7 +31,7 @@ Rules implemented here:
   computed the same way (no engine run).
 * Posting-matched pairs must retain exactly floor(P·ρ/100) postings; every stamped a1/a0c pair reports its integer cost gap.
 * Latency: only sessions that pass `phase4_common.validate_session` with a VALID terminal record; the frozen timing plan
-  says which cells and arms are expected. Order-sensitivity sessions (§6.3) go to order_sensitivity.tsv.
+  says which cells and arms are expected. Order-sensitivity sessions go to order_sensitivity.tsv.
 * Pilot outputs never enter: the script refuses PILOT=1 and any `-pilot` path.
 """
 import argparse
@@ -404,7 +404,7 @@ def run_mean(rep, key='mean_ms'):
 
 
 def bind_query_inputs(cfg, bound):
-    """The query payloads, qid files and restriction lists the aggregation reads, into `bound` (hashed into complete.json: R4-06).
+    """The query payloads, qid files and restriction lists the aggregation reads, into `bound` (hashed into complete.json).
     Sets: Dev / DL19 / DL20 (the quality, cost and latency rosters) and Train (the order-sensitivity roster and the held-out
     cost); lists: the tune5k restriction, the SPLADE latency subset and (when present) the driver's train-first1000 roster."""
     base = Path(cfg.query_root or cfg.root)
@@ -422,7 +422,7 @@ def bind_query_inputs(cfg, bound):
 
 
 def latency_roster(cfg):
-    """The canonical roster of the full-run latency sessions (Dev Small; SPLADE: the Phase 3 1,000-query subset)."""
+    """The canonical roster of the full-run latency sessions (Dev Small; SPLADE: the fixed 1,000-query latency subset)."""
     if cfg.model == 'splade':
         return C.roster(cfg.model, 'dev', qid_list=str(cfg.latency_qids), root=cfg.query_root)
     return C.roster(cfg.model, 'dev', root=cfg.query_root)
@@ -482,7 +482,7 @@ def latency_tables(cfg, stamps, partial, bound=None):
         s = C.read_json(bench_dir / f'{name}.session.json')
         kind = s.get('kind', 'latency')
         label = cfg.latency_label if kind == 'latency' else 'train-first1000'
-        # The verdict of an attempt comes from the BOUND records only (its session.json and its terminal record: R5-07). Only a VALID
+        # The verdict of an attempt comes from the BOUND records only (its session.json and its terminal record). Only a VALID
         # attempt is re-validated against the reports / timing files it judged (those are bound through `session:` / `terminal:`
         # and the terminal's own input hashes); an INVALID or unfinished one is reported from its terminal record without reading any
         # unbound report or timing file, so removing such a file cannot change this table silently.
@@ -494,7 +494,7 @@ def latency_tables(cfg, stamps, partial, bound=None):
                                                     root=cfg.query_root, base_vocab=base_vocab)
         else:
             ok, problems, info = False, [], {}
-        if bound is not None and status != 'VALID':      # EVERY attempt reported in latency_attempts.tsv is bound, INVALID ones included (R4-06)
+        if bound is not None and status != 'VALID':      # EVERY attempt reported in latency_attempts.tsv is bound, INVALID ones included
             bound[f'attempt-session:{name}'] = bench_dir / f'{name}.session.json'
             if term:
                 bound[f'attempt-terminal:{name}'] = bench_dir / f'{name}.terminal.json'
@@ -914,7 +914,7 @@ def diagnostics(cfg, arts, specs, metas, lex, n_t, qterms_all, partial, positive
 # ------------------------------------------------------------------------------------------------ main
 def load_stamped_artifacts(cfg, partial, inputs=None):
     """{id: (stamp record, meta)} of every artifact whose stamps are current and consistent with the plan; the base needs
-    only its Phase 3 stamp. Missing/stale artifacts are returned in `missing` (an error unless --partial)."""
+    only its decode-verification stamp. Missing/stale artifacts are returned in `missing` (an error unless --partial)."""
     plan = C.plan(cfg.model)
     specs = {C.BASE_ID: {'id': C.BASE_ID, 'pipeline': 'u', 'arm': 'U', 'rho': 100, 'kind': 'u', 'prev': None}}
     specs.update({p['id']: p for p in plan})
@@ -957,7 +957,7 @@ def load_stamped_artifacts(cfg, partial, inputs=None):
     if missing and not partial:
         raise FileNotFoundError(f'{cfg.model}: {len(missing)} artifacts lack current stamps or metadata (first: {missing[:3]})')
     if C.BASE_ID not in stamps:
-        raise FileNotFoundError(f'the Phase 3 base index with a current Phase 3 stamp is required: {missing[:1]}')
+        raise FileNotFoundError(f'the unpruned base index with a current verification stamp is required: {missing[:1]}')
     cfgs = {(r.get('config'), r.get('config_sha256')) for a, r in stamps.items() if a != C.BASE_ID}
     if len(cfgs) > 1:
         raise ValueError(f'stamps disagree on the resolved quantization config: {sorted(map(str, cfgs))}')
@@ -1147,7 +1147,7 @@ def aggregate(model, partial=False, diag=True, cfg=None):
             store['ndcg10_te'][a] = {q: v['nd_te'] for q, v in per.items()}
             store['noresult'][a] = {q: v['no_result'] for q, v in per.items()}
             check_noresult_cells(store, a, set_)
-        # per-query files first (spec §8): wide TSV, rows = judged topics in qrels order, one column per artifact. Only the
+        # per-query files first: wide TSV, rows = judged topics in qrels order, one column per artifact. Only the
         # significance inputs are tracked (results/); the rest go to artifacts/.
         for name, cols in store.items():
             if not cols:
@@ -1173,7 +1173,7 @@ def aggregate(model, partial=False, diag=True, cfg=None):
 
     # ---- cost: Cost(q) = Σ df_t from every artifact's own df table --------------------------------------------
     cost_rows = cost_tables(cfg, arts, specs, metas, lex, n_t, qterms, judged, partial, cost_original)
-    for set_ in C.SETS:    # cost_tables read the Phase 3 exhaustive per-query file of the base (orig_cost cross-check): bound too
+    for set_ in C.SETS:    # cost_tables read the exhaustive per-query file of the unpruned base (orig_cost cross-check): bound too
         pq_base = cfg.quality_perquery(C.BASE_ID, set_)
         if pq_base.is_file():
             bound[f'phase3pq:{set_}.exhaustive.k1000'] = pq_base
@@ -1250,7 +1250,7 @@ def aggregate(model, partial=False, diag=True, cfg=None):
         extra = {'pt_counts_sha256': pt_hash, 'artifacts': {a: {'lsx_sha256': stamps[a]['lsx_sha256'], 'meta_sha256': stamps[a].get('meta_sha256')} for a in arts},
                  'n_artifacts': len(arts)}
         c = C.build_complete(model, files, {s: C.sha256_file(cfg.qrels[s]) for s in C.SETS}, extra, bound_inputs)
-        C.recheck_identities(stamps, require=False)      # sealed only while every file under the stamps is the one they hashed (R4-03)
+        C.recheck_identities(stamps, require=False)      # sealed only while every file under the stamps is the one they hashed
         C.atomic_write_json(cfg.res_root / 'complete.json', c)
         print(f'{model}: completion manifest {c["generation"][:12]} ({len(files)} files)')
 

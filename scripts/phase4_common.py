@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shared Phase 4 definitions: the artifact plan, query-set paths, rosters, session permutations and the validators that
+"""Shared static-pruning definitions: the artifact plan, query-set paths, rosters, session permutations and the validators that
 decide whether an output may be used (stamps, done records, latency sessions, keep checks, the frozen timing plan).
 
 Single source of truth for `scripts/phase4_run.sh` (it calls the CLI below), `phase4_aggregate.py`,
@@ -63,7 +63,7 @@ RHOS = [75, 50, 30, 20, 10]
 COST_RHOS = [50, 30, 20]
 PILOT_RHOS = [75, 50, 20]
 SEED = 13
-ORDER = 'ubdf'  # frozen (spec §6.3 / Q4)
+ORDER = 'ubdf'  # frozen: the MaxScore term order picked on Train for the compressed index
 ORACLE = {'deepimpact': 'deepimpact', 'splade': 'splade-v3'}
 TIMED_ARMS = ('a0', 'a1', 'df', 'am1')
 QRELS = {'dev': 'data/msmarco/qrels.dev.small.tsv', 'dl19': 'data/trec-dl/2019qrels-pass.txt',
@@ -81,8 +81,8 @@ TIMING_PLAN_FORMAT = 'p4-timing-plan v1'
 WARMUP = 200
 PASSES = 2
 DRIFT_LIMIT = 0.03
-RSS_LIMIT_BYTES = 24 * 10 ** 9           # spec §4.3 abort rule
-SPLADE_STAGE_LIMIT_H = 7.0               # spec §10 pre-set rule
+RSS_LIMIT_BYTES = 24 * 10 ** 9           # abort a stage whose memory footprint exceeds this
+SPLADE_STAGE_LIMIT_H = 7.0               # pre-set: drop pq-am1 from k=1000 if the SPLADE latency stage projects above this
 ORDER_ARMS = ('ub', 'df', 'ubdf')
 ORDER_ARTIFACT_RHO = 20
 
@@ -114,7 +114,7 @@ def artifact_id(pipeline, arm, rho):
 
 
 def plan(model, pilot=False):
-    """Every artifact of the model in build order (spec §3). `prev` is the previous rho of the same chain (the
+    """Every artifact of the model in build order. `prev` is the previous rho of the same chain (the
     first rho of a chain has none: its predecessor is the unpruned base, trivially nested)."""
     if model not in MODELS:
         raise ValueError(f'unknown model {model!r}')
@@ -145,7 +145,7 @@ def plan(model, pilot=False):
 
 
 def pilot_sets(pilot):
-    """(quality/equivalence sets, pruned-f32 sets). Spec §10: the pilot's pruned-f32 runs are on DL19 and DL20 only."""
+    """(quality/equivalence sets, pruned-f32 sets). The pilot's pruned-f32 runs are on DL19 and DL20 only."""
     return (('dl19', 'dl20', 'dev'), ('dl19', 'dl20')) if pilot else (SETS, SETS)
 
 
@@ -157,8 +157,8 @@ def default_session_arms(rho, pilot=False):
 
 
 def session_arms(model, rho, pilot=False, k=None, timing=None):
-    """Latency-session arms in canonical (pre-shuffle) order: the frozen timing plan when one is given (spec §6.2 and
-    the §10 seven-hour rule), the spec defaults otherwise."""
+    """Latency-session arms in canonical (pre-shuffle) order: the frozen timing plan when one is given (with the
+    seven-hour rule applied), the default arm list otherwise."""
     if timing is not None and not pilot:
         if k is None:
             raise ValueError('a timing plan needs k')
@@ -177,7 +177,7 @@ def arm_artifact(arm, rho):
 
 
 def session_ids():
-    """(k, rho) -> session id 1..10 (spec §6.2 'seeded per session id')."""
+    """(k, rho) -> session id 1..10 (seeded per session id)."""
     out = {}
     for k in (10, 1000):
         for r in RHOS:
@@ -473,7 +473,7 @@ def read_pt_header(path):
 
 
 def check_pt_columns(pt_path, model):
-    """R6-1 (Neon): SPLADE's qw arm needs the per-term query-weight sums (`--qsum`, a 3rd column); DeepImpact's file has two columns.
+    """SPLADE's qw arm needs the per-term query-weight sums (`--qsum`, a 3rd column); DeepImpact's file has two columns.
     Every row is checked, so a file written without `--qsum` (or a mixed one) fails here and not at the full build."""
     cols = 3 if model == 'splade' else 2
     with open(pt_path, encoding='utf-8') as f:
@@ -520,7 +520,7 @@ def default_lsr():
 
 # The files a stamp record rests on, and the identity of each: `(st_dev, st_ino, st_size, st_mtime_ns, st_ctime_ns)`. A record that is
 # REUSED (the driver's per-stage memo, the base record, the `--stamp` JSON of a done / f32 / keep-check call) is trusted only while
-# every one of these keeps the identity it had when `stamp_check` hashed it (R4-03): a rewrite, a swap or a `touch`-less in-place
+# every one of these keeps the identity it had when `stamp_check` hashed it: a rewrite, a swap or a `touch`-less in-place
 # edit all change the ctime.
 IDENTITY_FILES = (('lsx', ''), ('vocab', '.vocab'), ('meta', '.meta.json'), ('prune_stamp', '.prune-verified.json'),
                   ('phase3_stamp', '.verified.json'))
@@ -541,7 +541,7 @@ def file_identity(path):
 
 
 def lsx_identity(lsx):
-    """{absolute path: identity} of the artifact's `.lsx`, `.vocab`, `meta.json`, `.prune-verified.json` and Phase 3 `.verified.json`."""
+    """{absolute path: identity} of the artifact's `.lsx`, `.vocab`, `meta.json`, `.prune-verified.json` and the base `.verified.json`."""
     base = os.path.abspath(str(lsx))
     return {base + suffix: file_identity(base + suffix) for _, suffix in IDENTITY_FILES}
 
@@ -662,7 +662,7 @@ def _stat_key(p):
 
 def config_digest(configs, phase2_configs, config=CONFIG, lsr=None):
     """{config, config_sha256} of the resolved quantization config, from `lsr prune config-digest` (Rust computes the
-    digest stamps record; it also requires the config to equal its Phase 2 record)."""
+    digest stamps record; it also requires the config to equal its quantization sweep record)."""
     out = subprocess.run([lsr or default_lsr(), 'prune', 'config-digest', '--configs', str(configs),
                           '--phase2-configs', str(phase2_configs), '--config', config],
                          capture_output=True, text=True, cwd=ROOT)
@@ -716,7 +716,7 @@ def check_inputs_current(rec, current):
 
 def check_built(inputs, lsx_paths):
     """Problems of PUBLISHED artifacts that were built (their `meta.json` prune record) or verified (their stamp's `inputs`) against
-    other source / config fingerprints than `inputs` (R3-01). Nothing is hashed here (the stamp FILE is read, not re-verified: the
+    other source / config fingerprints than `inputs`. Nothing is hashed here (the stamp FILE is read, not re-verified: the
     stamp-check of the verify stage decides currency); a stale artifact is named, never rebuilt over."""
     problems = []
     for lsx in lsx_paths:
@@ -746,8 +746,8 @@ def lsx_paths_for(model, base_dir, p4dir, ids):
 
 
 def check_base_vocab(base_rec, inputs):
-    """Problems when the Phase 3 base's `.vocab` (printed by `stamp-check --phase3-only`) is not the current rinv vocabulary: the
-    identity gate requires them byte-equal, so a base built over another vocabulary is not this experiment's base (R3-06)."""
+    """Problems when the unpruned base's `.vocab` (printed by `stamp-check --phase3-only`) is not the current rinv vocabulary: the
+    identity gate requires them byte-equal, so a base built over another vocabulary is not this experiment's base."""
     if inputs is None:
         return []
     got = base_rec.get('vocab_sha256')
@@ -857,7 +857,7 @@ def bound_input_paths(model, set_, qid_list, ref, root=None):
 
 
 def bind_search_inputs(model, set_, qid_list, ref, root=None):
-    """The inputs of one search, captured BEFORE it is launched (R5-03): the query binding (payload / qid file / restriction list
+    """The inputs of one search, captured BEFORE it is launched: the query binding (payload / qid file / restriction list
     hashes), the hash of the exhaustive reference, and the file identity of every one of those files. The done record is later
     written with THESE hashes, and only while every identity is still the bound one."""
     before = {p: file_identity(p) for p in bound_input_paths(model, set_, qid_list, ref, root)}
@@ -871,7 +871,7 @@ def bind_search_inputs(model, set_, qid_list, ref, root=None):
 
 def check_bound_inputs(bound, expected_paths=None):
     """Raises `IdentityDrift` naming every bound search input whose identity is no longer the one captured before the launch. The
-    binding must be one `bind_search_inputs` wrote and, given `expected_paths`, bind exactly those files (R6-3, Neon)."""
+    binding must be one `bind_search_inputs` wrote and, given `expected_paths`, bind exactly those files."""
     if not isinstance(bound, dict) or bound.get('format') != BOUND_FORMAT or not isinstance(bound.get('identity'), dict):
         raise DoneError(f'the input binding is not a {BOUND_FORMAT!r} record')
     if expected_paths is not None and set(bound['identity']) != set(expected_paths):
@@ -1094,7 +1094,7 @@ def seal_keepcheck(rec_path, stamp):
     rec = read_json(rec_path)
     if rec.get('lsx_sha256') != stamp.get('lsx_sha256') or rec.get('meta_sha256') != stamp.get('meta_sha256'):
         raise DoneError(f'{rec_path}: not the record of the current stamp; refusing to seal it')
-    check_identity(stamp)       # the stamp's files must still be the ones it hashed at the moment the record is sealed (R4-03)
+    check_identity(stamp)       # the stamp's files must still be the ones it hashed at the moment the record is sealed
     atomic_write_text(rec_path, json.dumps(dict(rec, fingerprint=fingerprint_of(stamp))) + '\n')
 
 
@@ -1146,7 +1146,7 @@ def identity_ok(gate_path, base_lsx, pt, ptmeta, rinv_vocab, inputs=None, config
 
 # ------------------------------------------------------------------------------------------ lexicon / cost
 def read_lexicon(path):
-    """(df, max_value) arrays of an .lsx lexicon (Phase 3 §2). Header: magic, u16 version, u16 flags, u16 block,
+    """(df, max_value) arrays of an .lsx lexicon. Header: magic, u16 version, u16 flags, u16 block,
     u8 b, u8 reserved, u32 num_docs, u32 num_terms, u64 num_postings; lexicon at byte 64, V x 16 B {u64, u32 df, f32 max}.
     Empty lists have df 0 and max 0.0."""
     import numpy as np
@@ -1342,7 +1342,7 @@ def validate_session(bench_dir, name, model, pilot=False, timing=None, roster_id
     `stamps`: {artifact id: current lsx_sha256}; `roster_ids`: the expected query roster of the session. A terminal VALID
     record is re-checked against everything it judged: the hashes of session.json, roster, every report and timing file,
     the CURRENT query bindings, and the summaries recomputed from the timing files. `base_vocab`: the current `vocab_sha256` of
-    the unpruned base (`stamp-check --phase3-only`); a latency session must have recorded the same one for `U` (R3-06)."""
+    the unpruned base (`stamp-check --phase3-only`); a latency session must have recorded the same one for `U`."""
     bd = Path(bench_dir)
     problems, info = [], {}
     sj = bd / f'{name}.session.json'
@@ -1501,8 +1501,7 @@ def query_input_identity(model, set_, qid_list=None, root=None):
 
 
 def start_identity_problems(s):
-    """The files of a session (every arm's artifact files, the query inputs) compared with the identities `session-start` recorded
-    (R5-04). A file whose identity (inode, size, mtime, ctime) changed during the attempt makes it INVALID even when its bytes were
+    """The files of a session (every arm's artifact files, the query inputs) compared with the identities `session-start` recorded. A file whose identity (inode, size, mtime, ctime) changed during the attempt makes it INVALID even when its bytes were
     restored: a latency attempt may only be accepted on the very files it started with."""
     si = s.get('start_identity')
     if not isinstance(si, dict) or not isinstance(si.get('artifacts'), dict) or not isinstance(si.get('query'), dict):
@@ -1528,7 +1527,7 @@ def finish_session(bench_dir, name, model, pilot=False, timing=None, roster_ids=
     """Validate and publish ONE atomic terminal record (VALID or INVALID, with its reasons). Never overwrites one. The
     record hashes everything it judged (session.json, roster, every report and timing file) and the query binding. `recheck` (a
     callable) runs immediately before the terminal record is sealed: it raises when a file under a stamp the validation relied on
-    changed meanwhile (R4-03)."""
+    changed meanwhile."""
     bd = Path(bench_dir)
     term = bd / f'{name}.terminal.json'
     if term.exists():
@@ -1553,7 +1552,7 @@ def finish_session(bench_dir, name, model, pilot=False, timing=None, roster_ids=
 
 
 def seal_identity_invalid(bench_dir, name, problems):
-    """R6-04: the terminal record of an attempt whose files changed while it ran (found BEFORE the stamps are refreshed at finish,
+    """The terminal record of an attempt whose files changed while it ran (found BEFORE the stamps are refreshed at finish,
     or by the refresh itself). The attempt is closed INVALID with cause `identity`, so it is never classified later as abandoned."""
     bd = Path(bench_dir)
     term = bd / f'{name}.terminal.json'
@@ -1642,7 +1641,7 @@ def project_hours(model, ms_u, prefault_s, nq, k1000_factor, open_s, prerun_s, c
 
 
 # ------------------------------------------------------------------------------------------ peak RSS
-# `bench` is its OWN stage (R3-03d): a report's in-process peak RSS never stands in for a measured `quality`/`equiv` search peak.
+# `bench` is its OWN stage: a report's in-process peak RSS never stands in for a measured `quality`/`equiv` search peak.
 RSS_STAGES = ('build', 'verify', 'search', 'bench', 'aggregate')
 RSS_REQUIRED = ('build', 'verify', 'search', 'bench')   # the measured pilot stages the decision needs (aggregate cannot run on the pilot)
 RSS_ABORT_EXIT = 4        # `rss-record --enforce`: the peak is above the limit (the driver aborts even when the command itself failed)
@@ -1654,7 +1653,7 @@ def parse_time_peaks(path):
     """{'max_rss': bytes | None, 'footprint': bytes | None} from `/usr/bin/time -l` (macOS: `maximum resident set size` and
     `peak memory footprint`, both bytes) or `-v` (GNU: `Maximum resident set size (kbytes)`, no footprint). macOS's max RSS counts
     clean read-only mmapped file pages (a 12 GB rinv on top of a ~10 GB grid), the footprint counts only dirty/anonymous memory:
-    the 24 GB abort rule (spec §4.3) is enforced on the footprint (R3-03a)."""
+    the 24 GB abort rule is enforced on the footprint."""
     out = {'max_rss': None, 'footprint': None}
     for line in Path(path).read_text(errors='replace').splitlines():
         t = line.strip()
@@ -1683,7 +1682,7 @@ def parse_time_file(path):
     return enforced_peak(parse_time_peaks(path))[0]
 
 
-# What each REQUIRED RSS stage must have measured (R5-01): coverage is defined by WORKLOAD and parameters, never by the stage name. A
+# What each REQUIRED RSS stage must have measured: coverage is defined by WORKLOAD and parameters, never by the stage name. A
 # row carries `params` (derived by `rss_params` from the argv of the wrapped command itself, so a caller cannot mislabel it) and a
 # `workload` tag; `rss_workload_ok` re-derives the verdict from the params and the tag must agree.
 RSS_WORKLOAD_TAGS = {'build': 'build:pruned-f32-chain', 'verify': 'verify:pruned-artifact', 'search': 'search:exhaustive-k1000-dev',
@@ -1750,7 +1749,7 @@ def rss_workload_ok(stage, params):
         return isinstance(p.get('rho'), int) and 0 < p['rho'] < 100
     if stage == 'search':
         return p.get('algo') == 'exhaustive' and p.get('k') == 1000 and p.get('set') == 'dev'
-    if stage == 'bench':   # the pilot's timed protocol (R6-02): Train first-1,000, k in {10, 1000}, prefault on, no counters pass
+    if stage == 'bench':   # the pilot's timed protocol: Train first-1,000, k in {10, 1000}, prefault on, no counters pass
         return (p.get('algo') == 'maxscore' and p.get('passes') == PASSES and p.get('warmup') == WARMUP and p.get('threads') == 1
                 and p.get('k') in (10, 1000) and p.get('set') == 'train' and p.get('qid_list') == 'train-first1000.qids'
                 and p.get('prefault') is True and p.get('counters_pass') is False)
@@ -1809,7 +1808,7 @@ def row_covers(r):
 
 def rss_by_stage(rss_file):
     """{stage: max enforced peak} over the rows of SUCCESSFUL wrapped commands (rc == 0) only: a crashed or killed run proves
-    nothing about the stage (R3-03b); its rows count only through `rss_aborts`. (Peaks of ALL successful rows: coverage by
+    nothing about the stage; its rows count only through `rss_aborts`. (Peaks of ALL successful rows: coverage by
     workload is `rss_covered_stages`.)"""
     out = {}
     for r in _rss_rows(rss_file):
@@ -1819,18 +1818,18 @@ def rss_by_stage(rss_file):
 
 
 def rss_covered_stages(rss_file):
-    """The stages that hold at least one row of their REQUIRED workload (R5-01)."""
+    """The stages that hold at least one row of their REQUIRED workload."""
     return {r['stage'] for r in _rss_rows(rss_file) if row_covers(r)}
 
 
 def rss_aborts(rss_file):
-    """Rows of ANY exit status whose enforced peak is above the limit: each one is an ABORT (R3-03b)."""
+    """Rows of ANY exit status whose enforced peak is above the limit: each one is an ABORT."""
     return [{'stage': r['stage'], 'label': r.get('label'), 'peak_rss_bytes': row_peak(r), 'rc': int(r.get('rc', 0))}
             for r in _rss_rows(rss_file) if row_peak(r) > RSS_LIMIT_BYTES]
 
 
 def rss_decision(by_stage, required=RSS_REQUIRED, aborts=(), covered=None):
-    """ABORT above 24 GB in ANY measured stage or in any recorded row (spec §4.3), INCOMPLETE while a required stage has no
+    """ABORT above 24 GB in ANY measured stage or in any recorded row, INCOMPLETE while a required stage has no
     successful measurement OF ITS WORKLOAD (`covered`; default: every stage with a successful row), else OK."""
     if aborts or any(v > RSS_LIMIT_BYTES for v in by_stage.values()):
         return 'ABORT'
@@ -1839,7 +1838,7 @@ def rss_decision(by_stage, required=RSS_REQUIRED, aborts=(), covered=None):
 
 
 def rss_verdict(rss_file, required=RSS_REQUIRED):
-    """THE peak-RSS decision (R4-01): `(decision, per-stage peaks, rows above the limit)` from the wrapped-command rows of
+    """THE peak-RSS decision: `(decision, per-stage peaks, rows above the limit)` from the wrapped-command rows of
     `rss_file` ONLY (footprint enforced, rc == 0 AND the required workload for coverage, any row over the limit aborts). The timing
     plan and `rss-gate` both call this and nothing else; the engine's own figures (build meta.json, bench reports) are reported,
     never decided on."""
@@ -1877,10 +1876,10 @@ def canonical_train_first1000(model, root=None):
 
 def make_timing_plan(model, pilot_bench_dir, pilot_lsx_dir, nq, k1000_factor=2.5, open_s=15.0, prerun_s=90.0,
                      cooldown_s=60.0, prefault_s_default=None, stamps=None, rss_file=None, root=None, base_vocab=None):
-    """Reproducible projection from the TRAIN pilot (spec §10). The pilot's single VALID session is REVALIDATED first, against
+    """Reproducible projection from the TRAIN pilot. The pilot's single VALID session is REVALIDATED first, against
     the canonical Train roster (query file + tune5k, first 1,000), the CURRENT query bindings, (`stamps`) the current stamps of its
-    artifacts and (`base_vocab`) the current unpruned-base vocabulary (R4-04). The peak-RSS decision is `rss_verdict(rss_file)`:
-    the wrapped commands' rows ONLY (R4-01). The artifact meta.json and bench-report peaks are recorded for reporting
+    artifacts and (`base_vocab`) the current unpruned-base vocabulary. The peak-RSS decision is `rss_verdict(rss_file)`:
+    the wrapped commands' rows ONLY. The artifact meta.json and bench-report peaks are recorded for reporting
     (`engine_reported_rss_bytes`) and never decide anything."""
     bd = Path(pilot_bench_dir)
     valid = []
@@ -1970,8 +1969,8 @@ def hash_inputs(paths, root=None):
     return {lab: {'path': rel_to_root(p, root), 'sha256': sha256_file(p)} for lab, p in sorted(paths.items())}
 
 
-# Dev runs that spec §8 drops after aggregation (`cleanup` deletes exactly these): every Dev exhaustive run except the a0 / a1 /
-# a0c chains' own. ONLY these may be missing from disk when a completion manifest is re-checked (R3-04).
+# Dev runs that are dropped after aggregation (`cleanup` deletes exactly these): every Dev exhaustive run except the a0 / a1 /
+# a0c chains' own. ONLY these may be missing from disk when a completion manifest is re-checked.
 CLEANUP_KEEP_PREFIXES = ('prune-pq-a0-r', 'prune-pq-a1-r', 'prune-pq-a0c-r')
 
 
@@ -2031,8 +2030,8 @@ def _follow_nested(lab, rec, base, memo, why):
 
 def check_complete(model, res_root=None, root=None):
     """The aggregator's completion manifest for `model`: written only after every final table, matrix and roster was
-    validated; binds them (and the qrels) to one generation, and the INPUTS the aggregation read (Phase 3 and oracle runs,
-    the Phase 3 per-query files, every Phase 4 `.done.json` AND the files it names (runs, reports, per-query tables, rosters),
+    validated; binds them (and the qrels) to one generation, and the INPUTS the aggregation read (base and oracle runs,
+    the base per-query files, every pruning `.done.json` AND the files it names (runs, reports, per-query tables, rosters),
     each pruned-f32 `.done.json` and its `runs.json` / `.trec` runs, the latency terminal records AND the session / report /
     timing files they judged). signif / plots / cleanup call this first and refuse otherwise; any table, qrels file or input
     changed since is detected here. Each file is hashed once per call. A missing file is an error unless it is an explicit
@@ -2074,7 +2073,7 @@ def cleanup_allowed(model, path, res_root=None, root=None):
 
 
 def cleanup_run(model, files, delete=False, res_root=None, root=None, log=print):
-    """Spec §8 cleanup as ONE ATOMIC BATCH (R4-08). The completion manifest is validated ONCE; then the WHOLE batch is checked before
+    """Cleanup of the droppable Dev runs as ONE ATOMIC BATCH. The completion manifest is validated ONCE; then the WHOLE batch is checked before
     anything is touched: every cleanup-target candidate must be recorded in complete.json and (when on disk) carry the recorded hash,
     otherwise nothing at all is deleted and the error names every offender. Only then are the targets removed, each re-hashed
     immediately before its own unlink (a file that changes after the batch check still stops the run). `files`: candidate Dev runs
@@ -2314,7 +2313,7 @@ def main(argv=None):
             atomic_write_json(a.memo, {**known, **{i: r for i, r in recs.items() if i != BASE_ID}})
         if a.out:
             atomic_write_json(a.out, {i: {'lsx_sha256': r['lsx_sha256'], 'meta_sha256': r.get('meta_sha256')} for i, r in recs.items()})
-        if a.records_out:      # the FULL records, so the caller never stamp-checks the same artifact again (R3-02/R3-07)
+        if a.records_out:      # the FULL records, so the caller never stamp-checks the same artifact again
             atomic_write_json(a.records_out, recs)
         print(f'{len(recs)} artifacts stamped and consistent with the plan')
     elif a.cmd == 'stamp-rec':
@@ -2361,13 +2360,13 @@ def main(argv=None):
             peak, basis = enforced_peak(peaks)
         except (ValueError, OSError) as e:
             raise SystemExit(f'cannot record the peak RSS of {a.stage}/{a.label}: {e}')
-        # the workload comes from the argv of the wrapped command itself (after `--`), never from a caller's say-so (R5-01)
+        # the workload comes from the argv of the wrapped command itself (after `--`), never from a caller's say-so
         record_rss(a.file, a.stage, a.label, peak, a.rc, peaks['max_rss'], peaks['footprint'], basis,
                    params=rss_params(a.stage, tail, a.model) if tail else None)
         gb = lambda v: 'n/a' if v is None else f'{v / 1e9:.2f} GB'
         print(f'peak {a.stage}/{a.label}: footprint {gb(peaks["footprint"])}, max RSS {gb(peaks["max_rss"])} (enforced: {basis} = {peak / 1e9:.2f} GB)')
         if a.enforce and peak > RSS_LIMIT_BYTES:   # ANY exit status: a killed run above the limit is still an abort
-            print(f'RSS ABORT: {a.stage}/{a.label} peaked at {peak / 1e9:.1f} GB ({basis}) > {RSS_LIMIT_BYTES / 1e9:.0f} GB (spec §4.3)', file=sys.stderr)
+            print(f'RSS ABORT: {a.stage}/{a.label} peaked at {peak / 1e9:.1f} GB ({basis}) > {RSS_LIMIT_BYTES / 1e9:.0f} GB limit)', file=sys.stderr)
             sys.exit(RSS_ABORT_EXIT)
     elif a.cmd == 'rss-gate':
         try:
@@ -2394,13 +2393,13 @@ def main(argv=None):
                 if not a.bound:
                     raise SystemExit('done write: --bound is required (bind the inputs BEFORE the launch: `done bind --out F`)')
                 bound = read_json(a.bound)
-                check_bound_inputs(bound, bound_input_paths(a.model, a.set_, a.qid_list, a.ref))   # its shape and coverage first (R6-3)
+                check_bound_inputs(bound, bound_input_paths(a.model, a.set_, a.qid_list, a.ref))   # its shape and coverage first
                 rec = build_search_done(a.model, a.set_, a.id, st['lsx_sha256'], a.algo, a.k, a.order, a.count, a.qid_list, a.ref,
                                         tail, outs, ids, pilot=a.pilot, bound=bound)
                 n = check_run(a.report, a.roster, equiv=bool(a.ref))
                 rec['report_checked'] = {'num_queries': n, 'equivalence_full': bool(a.ref)}
-                check_identity(st, require=True)        # sealed only while the artifact's files are still the ones the stamp hashed (R4-03)
-                check_bound_inputs(bound)                # ... and the query / reference files the search read are still the bound ones (R5-03)
+                check_identity(st, require=True)        # sealed only while the artifact's files are still the ones the stamp hashed
+                check_bound_inputs(bound)                # ... and the query / reference files the search read are still the bound ones
                 atomic_write_json(a.done, rec)
             else:
                 verify_search_done(a.done, a.model, a.set_, a.id, st['lsx_sha256'], a.algo, a.k, a.order, a.count, a.qid_list,
@@ -2432,7 +2431,7 @@ def main(argv=None):
                         pass
                     rec_ = build_f32_done(a.id, st['lsx_sha256'], a.k, a.sets, a.dir, rosters, a.sets, bindings, meta_prune,
                                           st.get('meta_sha256'))
-                    check_identity(st, require=True)    # sealed only while the artifact's files are still the ones the stamp hashed (R4-03)
+                    check_identity(st, require=True)    # sealed only while the artifact's files are still the ones the stamp hashed
                     atomic_write_json(done, rec_)
                 else:
                     verify_f32_done(done, a.id, st['lsx_sha256'], a.k, a.dir, rosters, a.sets, bindings, meta_prune, st.get('meta_sha256'))
@@ -2498,7 +2497,7 @@ def main(argv=None):
         audit_dir = Path(a.audit_dir) if a.audit_dir else out.parent
         stamp_ = f'{time.strftime("%Y%m%dT%H%M%S")}-{os.getpid()}'
         if decision != 'OK':
-            # R4-02: only an OK plan is ever frozen. An INCOMPLETE / ABORT projection goes to an attempt-specific audit file and the
+            # Only an OK plan is ever frozen. An INCOMPLETE / ABORT projection goes to an attempt-specific audit file and the
             # stage fails; the next run (after the missing measurement exists) can still freeze its plan.
             audit = audit_dir / f'{out.name}.attempt-{stamp_}.{decision}.json'
             atomic_write_json(audit, t)
@@ -2551,7 +2550,7 @@ def _session_cmd(a):
              'roster_sha256': sha256_bytes(roster_bytes(ids)), 'roster_file': str(a.roster),
              'qid_list': a.qid_list, 'query_set_name': a.qset, 'query': query_binding(a.model, a.qset, a.qid_list),
              'artifacts': artifacts,
-             # R5-04: the identity of every file the attempt rests on, at its START; `session-finish` compares the CURRENT files
+             # The identity of every file the attempt rests on, at its START; `session-finish` compares the CURRENT files
              'start_identity': {'artifacts': {i: v for i, v in idents.items() if v}, 'query': query_input_identity(a.model, a.qset, a.qid_list)},
              'date': time.strftime('%Y-%m-%dT%H:%M:%S%z')}
         atomic_write_json(bd / f'{a.name}.session.json', s)
@@ -2559,7 +2558,7 @@ def _session_cmd(a):
         return
     ids = read_qid_list(a.roster) if a.roster else None
     if a.cmd == 'session-finish':
-        # R6-04: the start identities are compared FIRST. A file that changed during the attempt seals it INVALID(identity) here,
+        # The start identities are compared FIRST. A file that changed during the attempt seals it INVALID(identity) here,
         # before the stamp refresh below would stop at the drift (exit 5) and leave the attempt open.
         sess = read_json(bd / f'{a.name}.session.json')
         ident = start_identity_problems(sess)

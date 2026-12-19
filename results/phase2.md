@@ -1,6 +1,6 @@
 # Phase 2: Impact Quantization Sweep
 
-Spec: `docs/phase2-quantize-spec.md` (revision 2). Config grid: `scripts/phase2_configs.json`, 110 configs per
+Design spec: git history, commit `ac5cf63` (revision 2). Config grid: `scripts/phase2_configs.json`, 110 configs per
 model plus identity. Train tuning set: `results/phase2/train_tune5k.qids`; see `train_tune5k.meta.json` for its sha256.
 
 Per the review gate (spec §12), Sol and Neon reviewed the code, and every finding was fixed, before the pilot and the sweep
@@ -412,7 +412,7 @@ Apart from the controls and BM25's global linear codes, DL does not distinguish 
 (about 6–7% of the index) and costs real fidelity on every model. Further space savings have to come from docIDs and
 pruning (Phases 3–4), not from fewer impact bits.
 
-### Negative results (kept, as AGENTS.md requires)
+### Negative results (kept on purpose)
 
 Dev MRR@10 is tie-aware where the run was kept, and marked (te) otherwise.
 
@@ -546,7 +546,7 @@ code or data before it went into revision 2. The full list is the spec's §11 ch
   `f32` ≥ the exact boundary.
 - **Memory.** A dense `Vec<Option<Codebook>>` over DeepImpact's 3.5M terms would waste about 4 GB, so per-term codebooks
   are now sparse. A one-set result buffer and a staged memory budget were added.
-- **Runtime (Neon, confirmed by `gate0.md`).** The full-accumulator scan dominates per-query cost and would grow 16× at
+- **Runtime (Neon, confirmed by `phase0.md`).** The full-accumulator scan dominates per-query cost and would grow 16× at
   K=16. The scorer now tracks touched documents, using slot 0 (identity, always > 0) to detect the first touch.
 - **Methodology.**
   - The selection tie band is anchored at the Train maximum.

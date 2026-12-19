@@ -1,4 +1,4 @@
-"""Merge the Phase 2 sweep outputs of every model into results/phase2/sweep<TAG>.tsv.
+"""Merge the quantization sweep outputs of every model into results/phase2/sweep<TAG>.tsv.
 
 Usage: python3 -I scripts/phase2_aggregate.py [--tag TAG] [model ...]   (default: splade deepimpact bm25)
 
@@ -23,7 +23,7 @@ scored qids as identity (and have `scored` rows), and every DL run file must exi
 row carries the manifest sha256, the generation and the `partial` flag.
 
 Column conventions:
-  <set>_rr10, <set>_ndcg10, <set>_recall1000   trec_eval values (see spec section 6.4 for flags)
+  <set>_rr10, <set>_ndcg10, <set>_recall1000   trec_eval values (flags in README.md)
   <set>_ov10, <set>_ov1000, <set>_identical10    Overlap vs the exact oracle, over ALL queries of the set
   dl19_ov10_judged, ...                          the same over the judged DL topics only (43 / 54)
   dl19_unjudged10, dl20_unjudged10               share of top-10 docs of the judged topics without a qrel

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plot Phase 3 TSV summaries using the repository plotting environment.
+"""Plot the compressed-index TSV summaries using the repository plotting environment.
 
 Inputs: results/phase3/<model>/{space,quality,latency,clip}.tsv.
 Outputs: PNG figures in results/phase3/figures. Run with .venv/bin/python -I.

@@ -1,4 +1,4 @@
-"""Independent (second-language) keep-set check of a Phase 4 pruned artifact (spec §4.2).
+"""Independent (second-language) keep-set check of a pruned artifact.
 
 Re-derives, in numpy, the removal key (pi, h, t, d) of every posting of the checked terms straight from the raw
 .rinv, keeps exactly the postings with key > K*, and compares (term, docid) with the postings decoded from the .lsx
@@ -75,7 +75,7 @@ def read_pt(path, nt):
 
 
 def factors(arm, n_big, counts, qsum, df, total):
-    """Per-term factor f_t for every term id (spec §1.2)."""
+    """Per-term arm factor f_t for every term id."""
     n = counts.astype(np.float64)
     big = np.float64(n_big + 1)
     if arm in ("a0", "a0c"):

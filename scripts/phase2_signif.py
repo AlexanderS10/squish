@@ -1,4 +1,4 @@
-"""Paired two-sided randomization tests for the selected 4-bit configs (spec section 6.4).
+"""Paired two-sided randomization tests for the selected 4-bit configs.
 
 Usage: python3 -I scripts/phase2_signif.py [--tag=TAG | --tag TAG] [model ...]   (default: splade deepimpact bm25)
            [--permutations 10000] [--seed 13]

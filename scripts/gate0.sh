@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Gate 0 runner: build raw f32 indexes (if missing), run exhaustive search, evaluate with
-# trec_eval, and write results/gate0.tsv (run <TAB> qrels <TAB> metric <TAB> value).
+# Baseline check: build raw f32 indexes (if missing), run exhaustive search, evaluate with
+# trec_eval, and write results/phase0/gate0.tsv (run <TAB> qrels <TAB> metric <TAB> value).
 #
-# Targets (see docs/phase0-spec.md):
+# Targets:
 #   SPLADE-v3 vs groundtruth.tsv  ~100% tie-aware match;  Dev Small MRR@10 ~ 0.40
 #   DeepImpact  Dev Small MRR@10 ~ 0.325
 #   BM25 k1=0.82 b=0.68 Dev Small MRR@10 ~ 0.187 ; k1=0.9 b=0.4 ~ 0.184
@@ -20,7 +20,7 @@ LSR=target/release/lsr
 D=data
 
 cargo build --release -p cli
-mkdir -p indexes runs results logs
+mkdir -p indexes runs results/phase0 logs
 
 # ---------------------------------------------------------------- indexes
 SPLADE_IDX=indexes/splade-v3.f32.rinv
@@ -46,7 +46,7 @@ if [[ ! -f $BM25B_IDX ]]; then
 fi
 
 # ---------------------------------------------------------------- evaluation helpers
-OUT=results/gate0.tsv
+OUT=results/phase0/gate0.tsv
 printf 'run\tqrels\tmetric\tvalue\n' > "$OUT"
 
 # row <run> <qrels> <metric-label> <trec_eval args...>   (prints the value in column 3)
@@ -75,7 +75,7 @@ search() { # search <name> <index> <format> <queries> [extra args...]
   local name=$1 idx=$2 fmt=$3 q=$4
   shift 4
   "$LSR" search --index "$idx" --format "$fmt" --queries "$q" --k 1000 --run-name "$name" \
-    --out "runs/$name.trec" --report "results/$name.search.json" "$@" > /dev/null
+    --out "runs/$name.trec" --report "results/phase0/$name.search.json" "$@" > /dev/null
 }
 
 DEV=$D/msmarco/queries.dev.small.tsv
@@ -88,7 +88,7 @@ Q20=$D/trec-dl/2020qrels-pass.txt
 search splade-v3.f32.dev $SPLADE_IDX splade-bin $D/splade-v3/queries.bin --qids $D/splade-v3/queries_ids.npy
 "$LSR" check-gt --run runs/splade-v3.f32.dev.trec --groundtruth $D/splade-v3/groundtruth.tsv \
   --doc-ids $D/splade-v3/doc_ids.npy --qids $D/splade-v3/queries_ids.npy \
-  --report results/splade-v3.f32.gt.json > /dev/null
+  --report results/phase0/splade-v3.f32.gt.json > /dev/null
 eval_dev splade-v3.f32.dev
 
 # ---------------------------------------------------------------- DeepImpact
@@ -108,8 +108,8 @@ for cfg in "bm25-k1_0.82-b_0.68:$BM25A_IDX" "bm25-k1_0.9-b_0.4:$BM25B_IDX"; do
 done
 
 echo
-echo "== Gate 0 results ($OUT) =="
+echo "== Baseline results ($OUT) =="
 column -t -s "$(printf '\t')" "$OUT"
 echo
-echo "SPLADE groundtruth check: results/splade-v3.f32.gt.json"
-grep -E '"(num_queries|exact|tie_aware|exact_rate|tie_aware_rate|max_abs_score_diff)"' results/splade-v3.f32.gt.json
+echo "SPLADE groundtruth check: results/phase0/splade-v3.f32.gt.json"
+grep -E '"(num_queries|exact|tie_aware|exact_rate|tie_aware_rate|max_abs_score_diff)"' results/phase0/splade-v3.f32.gt.json

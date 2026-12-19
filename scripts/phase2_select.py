@@ -1,4 +1,4 @@
-"""Train-only hyperparameter selection for one model (spec docs/phase2-quantize-spec.md section 7).
+"""Train-only hyperparameter selection for one model.
 
 Usage: python3 -I scripts/phase2_select.py <md> [--band 0.0005] [--resamples 1000] [--seed 13]
        python3 -I scripts/phase2_select.py --drop <md>     # forget this model's rows (stale sweep)

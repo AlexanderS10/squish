@@ -1,7 +1,7 @@
-//! The `.hi` postings-clipping sidecar (Phase 3 spec §6).
+//! The `.hi` postings-clipping sidecar.
 //!
 //! A sidecar holds the *high* list `H(t)` of every clipped term `t` of one base `.lsx` file, in
-//! the §2 list layout (block directory plus bit-packed gaps and codes). The base file is never
+//! the same list layout as the base `.lsx` file (block directory plus bit-packed gaps and codes). The base file is never
 //! modified: it keeps every posting, and the *low* cursor reads it with the cap applied in the
 //! query's LUT (setting A) or already baked into the base's values (setting B).
 //!

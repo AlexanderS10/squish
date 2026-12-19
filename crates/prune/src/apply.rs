@@ -70,7 +70,7 @@ pub(crate) fn apply_with_hash(
     hash: impl Fn(u32, u32) -> u64,
 ) -> Result<ApplyStats> {
     let validate = cfg!(any(debug_assertions, test)) || options.validate;
-    // Validate factors and codebooks even when nothing is removed (review F5).
+    // Validate factors and codebooks even when nothing is removed.
     let priorities = Priorities::new(grid, factors, values)?;
     let Some((tau, cutoff_hash, cutoff_term, cutoff_doc)) = cut.k_star else {
         ensure!(*cut == Cut::default(), "invalid empty cut");

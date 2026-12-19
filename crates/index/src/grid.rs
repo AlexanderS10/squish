@@ -1,4 +1,4 @@
-//! Native-grid inverted index (Phase 2 spec section 3).
+//! Native-grid inverted index: each term stores its distinct values once, and each posting stores a level.
 //!
 //! A [`GridIndex`] stores, instead of one `f32` weight per posting, the **sorted distinct
 //! weights of every posting list** (`values`) and one `u16` *level* per posting (its index into

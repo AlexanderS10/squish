@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase 4 figures from results/phase4/<m>/*.tsv -> results/phase4/figures/*.png (one panel per model).
+"""Static-pruning figures from results/phase4/<m>/*.tsv -> results/phase4/figures/*.png (one panel per model).
 
 Usage: .venv/bin/python -I scripts/plot_phase4.py [deepimpact splade] [--partial]
 

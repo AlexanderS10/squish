@@ -1,4 +1,4 @@
-//! Quantized-impact scorers (Phase 2 spec section 5).
+//! Quantized-impact scorers.
 //!
 //! * [`score_codes`] - the **reference** scorer: materialized `u8` codes, a per-query-term
 //!   `LUT[code] = w_q * point[code]`, dense TAAT accumulation. Used by tests and spot checks.

@@ -1,6 +1,6 @@
-"""Phase 2 Train tuning set (leakage-free hyperparameter selection; spec §7).
+"""Train tuning set for leakage-free hyperparameter selection of the quantization sweep.
 
-Pool = Phase 1 SPLADE Train sample (50,000 qids, seed 13) ∩ qids with >= 1 train qrel, minus any
+Pool = the SPLADE Train sample (50,000 qids, seed 13) ∩ qids with >= 1 train qrel, minus any
 query whose qid or punctuation/case-normalized text also occurs in MS MARCO Dev (full, ⊇ Dev Small),
 TREC DL 2019 or TREC DL 2020.
 Tune set = seeded (13) random 5,000 of the pool, sorted by integer qid.
@@ -29,7 +29,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Evaluation query files whose texts must not appear in the tune set (spec §7, no leakage).
+# Evaluation query files whose texts must not appear in the tune set (no leakage).
 EVAL_QUERY_FILES = [
     "data/msmarco/queries.dev.tsv",  # superset of Dev Small
     "data/trec-dl/msmarco-test2019-queries.tsv.gz",

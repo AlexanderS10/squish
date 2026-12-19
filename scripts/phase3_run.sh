@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phase 3 driver. Inputs: model and stages, existing Phase 2 indexes/query sets.
+# Driver for the compressed index, MaxScore and clipping runs. Inputs: model and stages, existing quantization sweep indexes/query sets.
 # Single-thread runs: BM25 29; DeepImpact/SPLADE 153 each (includes 6 Train order runs and session anchors).
 # Outputs: indexes/lsx, runs/phase3, artifacts/phase3 and logs/phase3_<model>.status.
 # Long runs: ( nohup /usr/bin/perl -MPOSIX -e 'POSIX::setsid() or die; exec @ARGV' /usr/bin/caffeinate -i bash scripts/phase3_run.sh MODEL STAGES > logs/phase3_MODEL.log 2>&1 < /dev/null & )
@@ -266,7 +266,7 @@ PYQ
   QID_LIST="$art_root/train-pilot.qids"
   search_one "$id" train exhaustive 1000 ub -pilot
   QID_LIST=
-  # Spec §8: 60 s cooldown after 12-thread work before any single-thread timing.
+  # 60 s cooldown after 12-thread work before any single-thread timing.
   cooldown
   session="pilot-$(date +%Y%m%dT%H%M%S)-$$"
   for order in ub df ubdf; do for k in 10 1000; do bench_one "$id" "$order" "$k" "$session.order" '' 0 maxscore train; done; done

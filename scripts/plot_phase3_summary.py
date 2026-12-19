@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase 3 summary tables and figures from VALID anchored bench sessions only.
+"""Compressed-index summary tables and figures from VALID anchored bench sessions only.
 
 Writes, per model, results/phase3/<model>/abba.tsv (one row per complete ABBA block)
 and results/phase3/<model>/bench.tsv (plain MaxScore timings), plus two figures:

@@ -4,7 +4,7 @@
 //!   `(terms, weights)` rows in ascending doc-id order) and the in-memory [`ForwardCsr`].
 //! * [`inverted`] - [`InvertedIndex`] and the parallel two-pass counting inversion [`invert`].
 //! * [`grid`] - [`GridIndex`], the native-grid (per-term distinct value table + `u16` level)
-//!   representation used by the Phase 2 quantization sweep.
+//!   representation used by the quantization sweep.
 //! * [`rinv`] - the `.rinv` on-disk format plus `.vocab` / `.meta.json` sidecars.
 //! * [`stats`] - [`IndexStats`] / [`DropCounts`].
 //!

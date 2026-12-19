@@ -1,4 +1,4 @@
-//! Quantization configurations and the codebook sets they produce (spec sections 4.3 and 4.4).
+//! Quantization configurations and the codebook sets they produce (global or per-term scope, and the config grid).
 //!
 //! * [`QuantConfig`] mirrors one entry of `scripts/phase2_configs.json`.
 //! * [`TermCodebooks`] is the sparse codebook assignment: one global codebook plus local

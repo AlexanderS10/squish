@@ -1,4 +1,4 @@
-"""Shared helpers of the Phase 2 scripts (stdlib only).
+"""Shared helpers of the quantization sweep scripts (stdlib only).
 
 The scripts run as `python3 -I scripts/<name>.py`, which keeps the script directory off
 `sys.path`, so they load this file by path:
@@ -303,7 +303,7 @@ def exact_ov(text, where):
 
 
 def train_input_hashes(md, config_ids):
-    """The sha256 of every Train input the selection uses (spec section 7 / task S5)."""
+    """The sha256 of every Train input the selection uses."""
     res = results_dir(md)
     g, gd = read_eval_gen(md)
     pq = [gd / "train" / f"{c}.rr10.tsv" for c in config_ids]

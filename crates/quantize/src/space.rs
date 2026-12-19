@@ -1,6 +1,6 @@
-//! Exact space accounting from block statistics (spec section 8).
+//! Exact space accounting from block statistics.
 //!
-//! The layout being priced (Phase 3's writer must emit exactly these bytes):
+//! The layout being priced (the `.lsx` writer must emit exactly these bytes):
 //!
 //! * Each posting list is cut into blocks of `B` postings (the last one partial) and stored
 //!   contiguously as `[directory entries][block payloads]`.
@@ -23,7 +23,7 @@
 //! * Vocabulary strings: the `.vocab` file size, passed in and added to the totals.
 //!
 //! The per-block arithmetic is exposed as free functions ([`block_docid_width`], [`bits`],
-//! [`payload_bytes`], [`block_bytes`]) so that Phase 3's writer can assert it emits the same
+//! [`payload_bytes`], [`block_bytes`]) so that the `.lsx` writer can assert it emits the same
 //! numbers.
 
 use crate::config::TermCodebooks;

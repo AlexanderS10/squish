@@ -1,4 +1,4 @@
-//! `lsr lsx build --clip a|b` and `lsr lsx verify --hi`: postings-clipping sidecars (spec §6–8).
+//! `lsr lsx build --clip a|b` and `lsr lsx verify --hi`: postings-clipping sidecars.
 
 use crate::lsx::{
     BuildArgs, OutputPacking, Provenance, Staging, artifact_id, fit_selected, load_records,
@@ -99,8 +99,8 @@ fn stamp_path(path: &Path) -> PathBuf {
     rinv::sidecar(path, ".verified.json")
 }
 
-/// The setting B protocol (spec §7): families `lin-pt` and `kmeans-pt-p2`, `b_low` in `{3, 4}`,
-/// and the Phase 2 hybrid rule (`pt_min_df = 256·2^b`, i.e. no override). Returns the family name.
+/// The setting B (clip, then quantize) protocol: families `lin-pt` and `kmeans-pt-p2`, `b_low` in `{3, 4}`,
+/// and the sweep's hybrid rule (`pt_min_df = 256·2^b`, i.e. no override). Returns the family name.
 fn check_b_config(cfg: &QuantConfig) -> Result<&'static str> {
     let family = match (cfg.family, cfg.p) {
         (FamilyKind::LinRaw, None) => "lin-pt",
@@ -623,7 +623,7 @@ mod tests {
         let dir = TempDir::new("cli-clip");
         let rinv_path = toy_rinv(dir.path());
         let id = "kmeans-pt-p2-b4";
-        // Phase 2 style records for the toy index, so the base build and setting A can check them.
+        // Sweep-style records for the toy index, so the base build and setting A can check them.
         let grid = GridIndex::from_inverted(rinv::load(&rinv_path).unwrap()).unwrap();
         let cfg = load_configs(&args(&rinv_path, id, None, dir.path(), None, None).configs)
             .unwrap()

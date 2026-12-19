@@ -1,4 +1,4 @@
-//! Codebook families (spec section 4.2): `lin-raw`, `lin-floor(q)`, `log(q)`, weighted
+//! Codebook families: `lin-raw`, `lin-floor(q)`, `log(q)`, weighted
 //! `kmeans(p)` and `quantile`, all fitted on a [`Hist`] with `n = 2^b` codes.
 //!
 //! All arithmetic is `f64`; points are rounded to the nearest `f32` and thresholds are placed at
@@ -55,7 +55,7 @@ impl Family {
     }
 }
 
-/// Diagnostics of one fit (spec section 4.2 "Record ...").
+/// Diagnostics of one fit.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct FitInfo {
     /// Lloyd steps performed (`0` for non-iterative families and exact grids).
@@ -533,7 +533,7 @@ impl<'a> Lloyd<'a> {
     }
 }
 
-/// Weighted Lloyd-Max in the stored representation (spec section 4.2, refined by review):
+/// Weighted Lloyd-Max in the stored representation :
 /// each step sets the points to the `f32`-rounded centroids of the current cells, builds the
 /// real codebook (rounded-up thresholds) and re-derives the cells by **encoding** the histogram
 /// with it. Converged iff a step leaves the cells unchanged **and** needed no repair, so the
@@ -612,7 +612,7 @@ mod tests {
         Hist::new(values.to_vec(), counts.to_vec()).unwrap()
     }
 
-    /// Random + adversarial histograms of spec section 9 item 1.
+    /// Random and adversarial test histograms.
     fn corpus() -> Vec<(String, Hist)> {
         let one = 1.0f32;
         let mut v: Vec<(String, Hist)> = vec![
@@ -1091,7 +1091,7 @@ mod tests {
         }
     }
 
-    /// Sol: Lloyd on f64 midpoints reported convergence while the stored (rounded-up) thresholds
+    /// Lloyd on f64 midpoints reported convergence while the stored (rounded-up) thresholds
     /// encoded a different cell split.
     #[test]
     fn regression_stored_encoder_fixed_point_sol() {
@@ -1107,7 +1107,7 @@ mod tests {
         f.codebook.validate().unwrap();
     }
 
-    /// Sol: prefix-sum differences gave finite but wrong centroids here.
+    /// prefix-sum differences gave finite but wrong centroids here.
     #[test]
     fn regression_direct_centroids_sol_cancellation() {
         let h = hist(
@@ -1131,7 +1131,7 @@ mod tests {
         assert!((top - 1.4).abs() < 1e-6, "top point {top}");
     }
 
-    /// Neon: b=1, counts [1e16, 1, 1]: the upper cell {2, 3} has centroid exactly 2.5.
+    /// b=1, counts [1e16, 1, 1]: the upper cell {2, 3} has centroid exactly 2.5.
     #[test]
     fn regression_direct_centroids_neon_huge_counts() {
         let h = hist(&[1.0, 2.0, 3.0], &[10_000_000_000_000_000u64, 1, 1]);
@@ -1140,7 +1140,7 @@ mod tests {
         assert_stored_fixed_point("neon", &h, 0, &f);
     }
 
-    /// Neon: plain Kahan prefix sums can decrease; the Neumaier prefix is forced monotone.
+    /// plain Kahan prefix sums can decrease; the Neumaier prefix is forced monotone.
     #[test]
     fn prefix_sums_are_monotone_and_init_is_valid() {
         let h = hist(&[0.01, 0.1, 0.2], &[10_000, 900_719_925_474_099_400, 1]);

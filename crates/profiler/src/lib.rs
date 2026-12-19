@@ -1,5 +1,5 @@
-//! Phase 1 diagnostics: how do the BM25, DeepImpact and SPLADE-v3 impact indexes differ
-//! structurally? (`lsr profile ...`, spec in `docs/phase1-profiler-spec.md`.)
+//! Index diagnostics: how do the BM25, DeepImpact and SPLADE-v3 impact indexes differ
+//! structurally? (`lsr profile ...`.)
 //!
 //! * [`stats`] - exact nearest-rank percentiles, prefix sums and histogram binning.
 //! * [`global`] - impact distribution over **all** postings: percentiles, the lowest-value

@@ -1,4 +1,4 @@
-//! Fixed-point query scoring (Phase 3 spec §4).
+//! Fixed-point query scoring.
 //!
 //! Every query term contributes `lut[c] = max(1, round_half_even(w_q * P[c] * 2^s))` (`u32`) per
 //! posting with code `c`, where `P` is the term's codebook. The product `w_q * P[c]` of two `f32`s
@@ -10,7 +10,7 @@
 //! same base) yields the **same integer** for a document.
 //!
 //! The scale must depend only on the query and the *original* (unclipped) term bounds, so that a
-//! clipped layout scores exactly like its base (spec §4.3, §6.1); callers pass those bounds.
+//! clipped layout scores exactly like its base; callers pass those bounds.
 
 use anyhow::{Result, bail, ensure};
 
@@ -67,7 +67,7 @@ pub fn admissible(items: &[BoundItem], s: i32) -> bool {
     true
 }
 
-/// The largest admissible exponent in `MIN_EXP..=MAX_EXP` (spec §4.2): start from
+/// The largest admissible exponent in `MIN_EXP..=MAX_EXP`: start from
 /// `floor(log2(u32::MAX / Σ w·u))`, move up while the next exponent is admissible, down while the
 /// current one is not. Errors when no exponent is admissible (never silent). Queries whose items
 /// are all empty get `MAX_EXP` (no LUT is ever built for them).
@@ -133,7 +133,7 @@ pub fn push_lut(
     Ok(clamped)
 }
 
-/// Setting A (quantize -> clip, spec §6.1) LUTs from a term's base LUT and cap code `cc`:
+/// Setting A (quantize -> clip) LUTs from a term's base LUT and cap code `cc`:
 /// `low[c] = lut[min(c, cc)]` for every reachable code, and `high[c] = lut[c] - lut[cc]` for
 /// `c > cc` (`high[c] = 0` for `c <= cc`, which a high list never stores). For every code,
 /// `low[c] + high[c] == lut[c]` exactly, and the bounds are `low = lut[cc]`,

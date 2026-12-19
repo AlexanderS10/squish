@@ -1,8 +1,8 @@
-"""Phase 4 `train-pt` set: the Train queries used ONLY to estimate term query probabilities p_t (spec §1.1).
+"""The `train-pt` set: the Train queries used ONLY to estimate term query probabilities p_t for static pruning.
 
-train-pt = Phase 1 Train sample (50,000 qids, seed 13)
-           minus the Phase 2 tuning set results/phase2/train_tune5k.qids (kept disjoint from p_t fitting)
-           minus every query whose qid or normalized text (Phase 2 rule: lowercase [0-9a-z]+ tokens joined by
+train-pt = the Train sample (50,000 qids, seed 13)
+           minus the quantization tuning set results/phase2/train_tune5k.qids (kept disjoint from p_t fitting)
+           minus every query whose qid or normalized text (same rule as the tuning set: lowercase [0-9a-z]+ tokens joined by
            one space) occurs in MS MARCO Dev (full, a superset of Dev Small), TREC DL 2019 or TREC DL 2020.
 No qrels restriction (p_t needs queries, not judgments). Sorted by integer qid.
 
@@ -111,7 +111,7 @@ def main():
 
     (ROOT / "results/phase4").mkdir(parents=True, exist_ok=True)
     # Stage every output next to its destination; publish them only after all succeeded, the
-    # manifest last (chunk B review, Sol F10).
+    # manifest last.
     pid = os.getpid()
     tmp = {p: ROOT / f"{p}.tmp-{pid}" for p in (OUT_QIDS, OUT_TSV, OUT_DI, OUT_META)}
     try:
@@ -140,11 +140,11 @@ def main():
             "sample_size": len(sample),
             "n": len(kept),
             "excluded_counts": reasons,
-            # Every excluded qid with its reason (spec §1.1; chunk B review, Sol F11).
+            # Every excluded qid with its reason.
             "excluded": [{"qid": q, "reason": r} for q, r in sorted(excluded, key=lambda x: int(x[0]))],
             "eval_query_files": EVAL_QUERY_FILES,
             "normalization": "lowercase alphanumeric tokens ([0-9a-z]+) joined by one space",
-            # The per-model query payloads p_t is counted from (chunk B review, Sol F1).
+            # The per-model query payloads p_t is counted from.
             "payloads": {
                 "deepimpact": {
                     "format": "pretokenized",

@@ -175,7 +175,7 @@ impl PtCounts {
         loop {
             match lines.peek() {
                 Some(Ok(s)) if s.starts_with('#') => {}
-                // Surface read errors instead of reporting a missing header (review F4).
+                // Surface read errors instead of reporting a missing header.
                 Some(Err(_)) => return Err(lines.next().unwrap().unwrap_err().into()),
                 _ => break,
             }

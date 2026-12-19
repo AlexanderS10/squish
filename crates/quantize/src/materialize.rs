@@ -1,4 +1,4 @@
-//! Encode grid levels into LSX codes and check the result against the Phase 2 byte model.
+//! Encode grid levels into LSX codes and check the result against the quantization sweep's byte model.
 
 use crate::space::{
     self, BlockMaxLevels, Components, DocidSpace, ImpactCoding, Overheads, SpaceReport,
@@ -118,7 +118,7 @@ impl Materialize {
         writer.finish_identified()
     }
 
-    /// Computes the Phase 2 report using reusable, configuration-independent block statistics.
+    /// Computes the space report using reusable, configuration-independent block statistics.
     pub fn space(
         self,
         grid: &GridIndex,
@@ -212,7 +212,7 @@ impl Materialize {
     }
 }
 
-/// Picks the components for one packing from a Phase 2 space report.
+/// Picks the components for one packing from a space report.
 pub fn components(bytes: &Components<u64>, packing: Packing) -> ComponentBytes {
     let (impacts, directory, total) = match packing {
         Packing::Fixed => (
@@ -250,7 +250,7 @@ pub fn check_space(actual: ComponentBytes, report: &SpaceReport, packing: Packin
     Ok(())
 }
 
-/// Verification fields from one Phase 2 `configs.jsonl` row, ignoring unrelated metrics.
+/// Verification fields from one sweep `configs.jsonl` row, ignoring unrelated metrics.
 #[derive(Debug, Deserialize)]
 pub struct Phase2Record {
     /// Config identifier.
@@ -277,24 +277,20 @@ impl Phase2Record {
     pub fn check_fit(&self, cfg: &QuantConfig, cbs: &TermCodebooks) -> Result<u64> {
         ensure!(
             self.id == cfg.id && self.config.as_ref() == Some(cfg),
-            "Phase 2 configuration differs for {}",
+            "sweep configuration differs for {}",
             cfg.id
         );
-        let expected = self
-            .fit
-            .as_ref()
-            .context("missing Phase 2 fit")?
-            .fingerprint;
+        let expected = self.fit.as_ref().context("missing sweep fit")?.fingerprint;
         let actual = cbs.fingerprint();
         ensure!(
             actual == expected,
-            "{}: fit fingerprint {actual} != Phase 2 {expected}",
+            "{}: fit fingerprint {actual} != sweep {expected}",
             cfg.id
         );
         Ok(actual)
     }
 
-    /// Requires the observed components, including the total, to match the Phase 2 row.
+    /// Requires the observed components, including the total, to match the sweep row.
     /// Other block sizes have no recorded comparison.
     pub fn check_space(
         &self,
@@ -304,7 +300,7 @@ impl Phase2Record {
     ) -> Result<Option<ComponentBytes>> {
         ensure!(
             self.space.block == space::DEFAULT_BLOCK,
-            "{}: expected block-128 Phase 2 record",
+            "{}: expected block-128 sweep record",
             self.id
         );
         if block as usize != self.space.block {
@@ -313,7 +309,7 @@ impl Phase2Record {
         let expected = components(&self.space.bytes, packing);
         ensure!(
             actual == expected,
-            "{}: {} bytes differ from Phase 2:\nactual:   {actual:?}\nrecorded: {expected:?}",
+            "{}: {} bytes differ from the sweep record:\nactual:   {actual:?}\nrecorded: {expected:?}",
             self.id,
             packing.suffix()
         );

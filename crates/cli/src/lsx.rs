@@ -1,4 +1,4 @@
-//! CLI for materializing and validating the Phase 3 base index.
+//! CLI for materializing and validating the compressed `.lsx` base index.
 
 use crate::{quant::git, sha256::Sha256};
 use anyhow::{Context, Result, ensure};
@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 /// Commands for fixed and adaptive LSX base indexes.
 #[derive(Subcommand)]
 pub enum LsxCmd {
-    /// Refit the selected Phase 2 configs, check their identity and materialize them.
+    /// Refit the selected quantization configs, check their identity and materialize them.
     Build(BuildArgs),
     /// Check the index structure, fully decode it or compare it with the source model.
     Verify(VerifyArgs),
@@ -80,13 +80,13 @@ pub struct BuildArgs {
     /// Model associated with the source index.
     #[arg(long, value_enum)]
     pub(crate) model: Model,
-    /// Phase 2 codebook configuration grid.
+    /// Codebook configuration grid of the quantization sweep.
     #[arg(long, default_value = "scripts/phase2_configs.json")]
     pub(crate) configs: PathBuf,
     /// Comma-separated config ids.
     #[arg(long, required = true, value_delimiter = ',')]
     pub(crate) only: Vec<String>,
-    /// Phase 2 recorded fits and sizes (defaults to results/phase2/<model>/configs.jsonl).
+    /// Fits and sizes recorded by the quantization sweep (defaults to results/phase2/<model>/configs.jsonl).
     #[arg(long)]
     pub(crate) phase2_configs: Option<PathBuf>,
     /// Posting block length.
@@ -132,10 +132,10 @@ pub struct VerifyArgs {
     /// Original .rinv index used for --space.
     #[arg(long, requires = "space")]
     index: Option<PathBuf>,
-    /// Phase 2 config id used for --space.
+    /// Quantization config id used for --space.
     #[arg(long, requires = "space")]
     config: Option<String>,
-    /// Phase 2 records for --space.
+    /// Quantization sweep records for --space.
     #[arg(long, requires = "space")]
     phase2_configs: Option<PathBuf>,
 }
@@ -167,7 +167,8 @@ pub(crate) fn load_records(
     path: &Path,
     ids: &HashSet<&str>,
 ) -> Result<HashMap<String, Phase2Record>> {
-    let file = File::open(path).with_context(|| format!("open Phase 2 records {path:?}"))?;
+    let file =
+        File::open(path).with_context(|| format!("open quantization sweep records {path:?}"))?;
     let mut records = HashMap::new();
     for (i, line) in BufReader::new(file).lines().enumerate() {
         let line = line?;
@@ -179,7 +180,7 @@ pub(crate) fn load_records(
         if ids.contains(row.id.as_str()) {
             ensure!(
                 !records.contains_key(&row.id),
-                "duplicate Phase 2 row for {}",
+                "duplicate sweep row for {}",
                 row.id
             );
             records.insert(row.id.clone(), row);
@@ -188,7 +189,7 @@ pub(crate) fn load_records(
     for id in ids {
         ensure!(
             records.contains_key(*id),
-            "missing Phase 2 record {id} in {path:?}"
+            "missing sweep record {id} in {path:?}"
         );
     }
     Ok(records)
@@ -608,7 +609,7 @@ fn verify_space(args: &VerifyArgs) -> Result<()> {
     let config = row
         .config
         .as_ref()
-        .context("Phase 2 row has no quantization config")?;
+        .context("sweep row has no quantization config")?;
     let source_vocab = fs::read(rinv::vocab_path(rinv)).context("read source vocabulary")?;
     let target_vocab = fs::read(rinv::vocab_path(&args.lsx)).context("read LSX vocabulary")?;
     ensure!(

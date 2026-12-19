@@ -379,7 +379,7 @@ fn select_with_hash(
     target: u128,
     hash: impl Fn(u32, u32) -> u64,
 ) -> Result<Cut> {
-    // Validate every input before the zero-target shortcut (review F5).
+    // Validate every input before the zero-target shortcut.
     let priorities = Priorities::new(grid, factors, values)?;
     if let Weight::Cost(pt) = weight {
         pt.validate(grid.num_terms())?;
