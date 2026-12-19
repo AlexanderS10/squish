@@ -4,7 +4,8 @@
 
 Final project for CS-GY 6913 Web Search Engines (NYU Tandon, Fall 2026) by Alexander Sanchez (fas6501).
 
-The report is [`report/main.pdf`](report/main.pdf).
+The report is submitted as a separate PDF. In the GitHub repository it is [`report/main.pdf`](report/main.pdf),
+with its LaTeX source.
 
 SQUISH is a Rust search engine and a set of experiments that try to make learned sparse indexes smaller and faster.
 Every experiment runs on the full 8,841,823-passage MS MARCO v1 corpus, with three models in the same engine:
@@ -33,14 +34,14 @@ BM25, DeepImpact and SPLADE-v3.
 | Impact quantization | `scripts/phase2_*` | [`results/phase2.md`](results/phase2.md), `results/phase2/` |
 | MaxScore and postings clipping | `scripts/phase3_*` | [`results/phase3.md`](results/phase3.md), `results/phase3/` |
 | Cost-aware static pruning | `scripts/phase4_*` | [`results/phase4.md`](results/phase4.md), `results/phase4/` |
-| Report figures | `scripts/plot_report_figures.py` | `report/figures/` |
+| Report figures | `scripts/plot_report_figures.py` | `report/figures/` (created if missing) |
 
 Each `results/*.md` file is a full write-up of that part, with more tables and checks than the report has room for.
 
 ## Repository layout
 
 ```
-report/     the report (LaTeX source, PDF, figures, references)
+report/     the report: LaTeX source, PDF and figures (GitHub repository only)
 crates/     the Rust engine (one crate per job)
   common      shared types and helpers
   ingest      readers for the SPLADE binary, DeepImpact JSONL and the BM25 text collection
@@ -90,7 +91,7 @@ The rough order is:
    and `scripts/phase4_run.sh <model> <stages>` run the experiments for each report section.
 5. `.venv/bin/python -I scripts/plot_report_figures.py` redraws the report figures from `results/`.
 
-The report is built with [Tectonic](https://tectonic-typesetting.github.io/): `cd report && tectonic main.tex`.
+In the GitHub repository, the report is built with [Tectonic](https://tectonic-typesetting.github.io/): `cd report && tectonic main.tex`.
 
 ### Evaluation flags
 
