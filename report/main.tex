@@ -1,0 +1,734 @@
+\documentclass[11pt,letterpaper]{article}
+
+% ---------------------------------------------------------------- packages
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage[tt=false,type1]{libertine}
+\usepackage[libertine]{newtxmath}
+\usepackage[varqu,scaled=0.95]{zi4}
+\usepackage[margin=1in]{geometry}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\graphicspath{{figures/}}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parskip}{3pt}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.1}
+\makeatletter % slightly tighter space above run-in paragraph headings
+\renewcommand{\paragraph}{\@startsection{paragraph}{4}{\z@}{1.8ex \@plus .6ex \@minus .2ex}{-1em}{\normalfont\normalsize\bfseries}}
+\makeatother
+
+% ---------------------------------------------------------------- macros
+\newcommand{\arm}[1]{\textsf{#1}}          % pruning arms: a0, a1, ...
+\newcommand{\cost}{{\textstyle\sum_{t\in q}|I_t|}}
+\newcommand{\ptil}{\tilde{p}_t}
+\newcommand{\best}[1]{\textbf{#1}}
+
+\title{\textbf{Impact Quantization and Cost-Aware Static Pruning\\for Learned Sparse Retrieval}}
+\author{Alexander Sanchez (NetID: fas6501)\\[2pt]
+  \small CS-GY 6913 Web Search Engines, Fall 2026, NYU Tandon School of Engineering\\
+  \small Code: \texttt{sprunk}, \url{https://github.com/AlexanderS10/sprunk}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+% ======================================================================
+\begin{abstract}
+\noindent
+Learned sparse retrieval models such as SPLADE and DeepImpact close much of the gap between lexical and dense retrieval,
+but their indexes are expensive to store and search. Posting lists are long, impact weights are skewed, and loose term
+upper bounds weaken dynamic pruning. This project tests ways to make these indexes smaller and faster on the full
+8.84M-passage MS MARCO v1 corpus, comparing BM25, DeepImpact and SPLADE-v3 in one Rust engine. I first look at the
+weights themselves. The public SPLADE-v3 weights are stored as 32-bit floats but only take values from a 14.3-bit
+log1p(fp16) grid, and many of them are tiny weights added by document expansion. I then compare 110 impact codebooks
+per model at 3--8 bits. Per-term $k$-means codebooks weighted by $w^2$ have the best or tied-best MRR@10 at 4 bits on every
+model, at 14.0--16.6 bits per posting in total, and docIDs then take up 58--67\% of the index. The codebook also affects
+query speed: with an exact MaxScore implementation, these codebooks run up to 2.5$\times$ faster than linear ones on
+DeepImpact. Postings clipping speeds up DeepImpact by 1.5--3.9$\times$ but gives little or no gain on SPLADE. Finally, I
+test cost-aware static pruning, which removes postings by $w/p_t$ to minimize the expected query cost $\sum_t p_t|I_t|$.
+This did not work. At the same expected cost it loses 0.021--0.034 MRR@10 to plain impact-first pruning on both learned
+models, and it is significantly worse in all 26 of the pre-planned primary tests. Impact-first pruning gave the best
+trade-off between size and quality.
+\end{abstract}
+
+% ======================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Learned sparse retrieval (LSR) models use a fine-tuned BERT encoder \citep{devlin2019bert} to assign a learned impact to every term of a
+passage. Most of them also expand the passage with related terms that do not occur in it
+\citep{formal2021splade,mallia2021deepimpact}. The result is still an inverted index, so standard query processing works
+on it. It differs from a BM25 index in three ways that hurt efficiency:
+\begin{enumerate}[label=(\roman*)]
+  \item \textbf{Longer lists.} Document expansion adds postings. SPLADE-v3 stores 1.50 billion postings for MS MARCO
+        versus 268 million for BM25.
+  \item \textbf{Wide, skewed weights.} Impacts span several orders of magnitude, so it is hard to represent them well
+        with only a few bits.
+  \item \textbf{Loose upper bounds.} A few outlier postings set each list's maximum score, so dynamic pruning
+        algorithms such as MaxScore \citep{turtle1995maxscore} skip less work.
+\end{enumerate}
+
+This project asks four questions about these problems:
+\begin{description}[font=\normalfont\bfseries,leftmargin=0pt]
+  \item[Q1 (diagnostics).] How do the weights, document expansion and upper bounds of BM25, DeepImpact and SPLADE-v3
+        differ on the same corpus?
+  \item[Q2 (quantization).] How far can impacts be squeezed, from 8 down to 3 bits, and do codebooks fitted to the data
+        beat linear quantization?
+  \item[Q3 (index and clipping).] Does the choice of codebook affect MaxScore speed, and does postings clipping
+        \citep{mackenzie2022clipping} help SPLADE as well as DeepImpact?
+  \item[Q4 (static pruning).] If only a fixed number of postings can be kept, is it better to choose them by their
+        effect on the query cost $\mathrm{Cost}(q)=\cost$, using term probabilities from a training query log, or simply
+        to keep the highest impacts?
+\end{description}
+
+\paragraph{Contributions.}
+\begin{itemize}
+  \item A reproducible comparison of the three models on all 8,841,823 MS MARCO v1 passages. It includes the finding that
+        the public ``raw f32'' SPLADE-v3 vectors lie on a 20,718-level log1p(fp16) grid (\cref{sec:diag}).
+  \item A sweep of 330 quantization configurations with exact space accounting. It also shows that the way
+        \texttt{trec\_eval} breaks score ties inflates MRR on MS MARCO Dev and deflates it on Train at low bit widths,
+        by enough to flip conclusions. I use tie-aware metrics to fix this (\cref{sec:quant}).
+  \item A serialized index with fixed-point MaxScore that returned the same scores as exhaustive evaluation on over 1.7
+        million query checks, and an evaluation of postings clipping on SPLADE-v3 (\cref{sec:index}).
+  \item A test of cost-aware static pruning against a baseline with the same expected cost, planned in advance and run
+        without tuning on evaluation queries. The result is negative, and I explain why (\cref{sec:prune}).
+\end{itemize}
+All of this is in one code base, \texttt{sprunk} (for SPLADE pruning; the link is under the title). It holds the Rust
+engine, the scripts that run every experiment, and the result tables and figures behind every number in this report.
+
+% ======================================================================
+\section{Background and Related Work}
+\label{sec:related}
+
+\paragraph{Learned sparse models.}
+DeepImpact \citep{mallia2021deepimpact} expands passages with DocT5Query terms \citep{nogueira2019doct5query} and learns one integer-scaled impact per
+term, without query weights. SPLADE \citep{formal2021splade} predicts a weight for every vocabulary entry through a
+$\log(1+\mathrm{ReLU}(\cdot))$ activation over the masked-language-model logits, for both documents and queries. I use
+SPLADE-v3 \citep{lassance2024spladev3}, whose queries average 24.5 weighted terms on MS MARCO Dev. BM25
+\citep{robertson2009bm25} is the lexical reference.
+
+\paragraph{Impact quantization.}
+Impact-ordered indexes have long stored small integer impacts \citep{anh2001impact}. The usual choice is uniform
+(linear) quantization between zero and the global maximum. Lloyd-Max quantization \citep{lloyd1982quantization}
+minimizes mean squared reconstruction error. For ranking, though, errors on large weights matter more than errors on the
+many tiny ones, which is why I also fit codebooks that give large weights more influence.
+
+\paragraph{Dynamic pruning and clipping.}
+MaxScore \citep{turtle1995maxscore} orders query terms by their upper bound and splits them into essential terms,
+whose postings must be traversed, and non-essential terms, which are only probed for candidates. Learned models
+have loose upper bounds, so less can be skipped. \citet{mackenzie2022clipping} address this by clipping. Each long list
+$I_t$ becomes a capped list $L_t$, which holds every posting at $\min(w,c)$, and a small high list $H_t$, which holds the
+excess weight $w-c$ for at most $|I_t|/64$ postings. They report large MaxScore speedups on DeepImpact and uniCOIL \citep{lin2021unicoil}, but
+did not test SPLADE. \citet{mallia2024bmp} later found clipping about 2$\times$ slower than plain MaxScore on SPLADE.
+
+\paragraph{Static pruning.}
+Static pruning removes postings offline \citep{carmel2001static}. On learned sparse indexes,
+\citet{lassance2023pruning} found that simple term-, document- and global impact-based pruning gives about 2$\times$
+speedups at $\le$2\% effectiveness loss. Other work has used term popularity in query logs to decide which lists or
+postings to keep \citep{altingovde2012queryviews,chen2013infotheoretic}. \citet{paria2020flops} define
+the expected FLOPs of sparse retrieval as $\sum_j p_j^2$ when queries and documents share one distribution. If the two
+distributions are separate, the expected work of a query becomes $\sum_t p_t|I_t|$. I found no prior work that prunes
+postings by $w/p_t$ to minimize this quantity directly. I test that idea in \cref{sec:prune}.
+
+% ======================================================================
+\section{Experimental Setup}
+\label{sec:setup}
+
+\paragraph{Data.}
+All three models index the same 8,841,823 MS MARCO v1 passages \citep{bajaj2016msmarco}, and the docID is the MS MARCO
+passage id. SPLADE-v3 document vectors come pre-encoded in the Seismic binary format \citep{bruch2024seismic}.
+DeepImpact vectors come from the Castorini release used by Pyserini \citep{lin2021pyserini}. BM25 is built from the
+raw collection. I evaluate on MS MARCO Dev Small (6,980 queries, binary qrels) and on TREC DL 2019 and 2020 (43 and 54
+judged queries, graded qrels) \citep{craswell2020dl19,craswell2021dl20}. I encoded the DL queries and a random
+sample of 50,000 real MS MARCO Train queries myself on CPU with \texttt{naver/splade-v3}. The sample uses a fixed
+random seed (13), so the same queries can be drawn again. As a check, I re-encoded Dev Small
+the same way and it matched the bundled vectors (minimum cosine 0.9999978; Dev MRR@10 0.4028 vs.\ 0.4027).
+
+\paragraph{No tuning on evaluation queries.}
+Every choice that needs data (codebook selection, MaxScore term order, query-term probabilities) uses only Train
+queries. A 5,000-query Train subset (Train-tune) selects codebooks and term orders. A separate 44,966-query
+subset (Train-pt) estimates query-term probabilities. Train queries whose text matches any Dev or DL query were
+removed.
+
+\paragraph{Engine.}
+The engine is written in Rust and contains no neural code. It converts each source into a common sparse format
+and inverts it in RAM in two counting passes, which takes about one minute per model. The index stores each list in
+128-posting blocks. DocID gaps are bit-packed at a per-block width, impact codes use a fixed $b$ bits, and a per-list
+block directory supports skipping. Codebooks, global or per term, are stored next to the lexicon. At query time each term
+gets a lookup table $\mathrm{LUT}_t[c] = w_q(t)\cdot\mathrm{codebook}_t[c]$, so a non-linear or per-term codebook costs
+the same per posting as linear quantization. Each query's tables are scaled by a common power of two and rounded to
+integers. MaxScore and exhaustive evaluation therefore add up the same integers, and this makes it possible to check that they agree exactly.
+
+\paragraph{Reproducing the published baselines.}
+Before running any experiment, I checked that exhaustive search over the unquantized indexes reproduces published
+effectiveness (\cref{tab:gate0}). All three models match their references to within 0.003 MRR@10. SPLADE-v3 also returns
+the same top-10 set as the dataset's exact ground truth on 6,979 of 6,980 queries, and on all 6,980 once score ties
+are allowed for.
+
+\begin{table}[t]
+\centering
+\caption{Indexes and reproduced effectiveness (exhaustive evaluation, unquantized weights). BM25 uses $k_1{=}0.82$,
+  $b{=}0.68$ for Dev and $k_1{=}0.9$, $b{=}0.4$ for DL.}
+\label{tab:gate0}
+\small
+\begin{tabular}{lrrrcccc}
+\toprule
+ & & & & \multicolumn{2}{c}{Dev MRR@10} & \multicolumn{2}{c}{nDCG@10} \\
+\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+Model & Terms & Postings & Post./doc & this work & reference & DL19 & DL20 \\
+\midrule
+BM25        & 1,415,277 &   268,232,571 &  30.3 & 0.1870 & 0.1874 & 0.5011 & 0.4801 \\
+DeepImpact  & 3,514,099 &   628,412,654 &  71.1 & 0.3274 & 0.3252 & 0.6964 & 0.6524 \\
+SPLADE-v3   &    28,638 & 1,500,950,638 & 169.8 & 0.4027 & 0.402  & 0.7219 & 0.7512 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Metrics.}
+I report MRR@10 on Dev and nDCG@10 on DL, following the \texttt{trec\_eval} protocol. I also report Overlap@10, the
+share of the unquantized model's top 10 that a configuration retrieves. Space is the exact serialized size in bits per
+posting, counting docIDs, impact codes, block metadata, lexicon and codebooks. For efficiency I report the analytical
+cost $\cost$, how many candidates and postings MaxScore actually processes, and single-thread latency.
+
+\paragraph{Tie-aware metrics.}
+Low-bit codes create many documents with exactly equal scores. \texttt{trec\_eval} ignores the rank column and breaks
+these ties by descending passage id (docno), which biases results on MS MARCO (\cref{sec:quant}). I therefore score
+every quantized or pruned configuration with tie-aware MRR@10 and nDCG@10. These give the exact expected value over a
+random order within each group of equal scores \citep{mcsherry2008ties}.
+
+\paragraph{Significance.}
+Differences are tested with two-sided paired randomization tests \citep{smucker2007significance} (10,000
+permutations, fixed seed). For the clipping and pruning experiments, I fixed the families of tests in advance and
+corrected each one with the Holm procedure \citep{holm1979}. The DL sets have fewer than 60 queries, so I treat those
+tests as low-power.
+
+\paragraph{Timing protocol.}
+All latencies are single-threaded and measured with the index already in memory, on a 6-core Intel i9-8950HK laptop with
+32~GB of RAM. Laptop timings drift as the machine heats up, so each timing session runs the same reference
+configuration (the anchor) at its start and end. If the anchor drifts by more than 3\%, I reject the whole session and
+rerun it. The clipping and pruning sessions also run their configurations in a mirrored order, so that a linear drift
+cancels out. The plain codebook comparisons run each configuration once between the two anchors.
+The same index can differ by up to about 8\% between sessions, so every speedup I report compares times from the same session. DeepImpact and BM25
+are timed on all 6,980 Dev queries and SPLADE on a fixed random subset of 1,000 Dev queries. Each run has 200 warm-up
+queries and two timed passes.
+
+% ======================================================================
+\section{How the Three Models Differ}
+\label{sec:diag}
+
+\paragraph{SPLADE's ``raw f32'' weights are really a 14.3-bit code.}
+The 1.5 billion SPLADE-v3 postings contain only 20,700 distinct values. For comparison, BM25 has 3.6 million and
+DeepImpact has 256. Every SPLADE weight equals $\log(1+x)$ for a half-precision (fp16) value $x$, to within one unit in
+the last place. The weights map one-to-one onto 20,700 of the 20,718 positive fp16 values in range, so the vectors were
+produced by an fp16 forward pass. This matters in two ways:
+\begin{itemize}
+  \item A fair uncompressed baseline for SPLADE is a non-uniform code with 20,718 levels ($\log_2\approx 14.3$ bits),
+        and compression should not be measured against 32-bit floats. Rounded up to whole bits, I count SPLADE's
+        original weights as 15 bits per impact.
+  \item The smallest weight, $5.96\times10^{-8}$, is $\log(1+2^{-24})$, which comes from the smallest fp16 subnormal. It
+        is a numerical artifact and not something the model learned.
+\end{itemize}
+The same fp16 computation explains why a CPU fp32 encoder can reproduce SPLADE's query vectors only to within
+cosine 0.9999978, not bit for bit. In the rest of the report, a model's \emph{native grid} means the set of weight
+values it was released with, before any further quantization.
+
+\paragraph{SPLADE has many postings that carry little score.}
+\Cref{fig:floor} and \cref{tab:floor} compare the lowest weights of each model, which I call the floor. SPLADE has by
+far the heaviest one. Of its postings, 23.6\% sit below 5\% of the global maximum, and together they carry only 3.5\% of
+the total weight. Looking at individual terms shows that the floor is mostly document expansion. For
+\emph{kangaroo}, SPLADE's list is 14.1$\times$ longer than BM25's, and 92.9\% of its postings are in passages that do not
+contain the word. Pruning SPLADE's lowest impacts therefore mostly undoes expansion.
+
+\begin{table}[t]
+\centering
+\caption{The floor of each model: how much of the total weight (mass) is carried by the lowest 10\% and 50\% of postings,
+  and by the postings at or below 5\% of the global maximum.}
+\label{tab:floor}
+\small
+\begin{tabular}{lcccc}
+\toprule
+ & lowest 10\% of postings & lowest 50\% of postings & \multicolumn{2}{c}{postings $\le$ 5\% of max} \\
+\cmidrule(lr){4-5}
+Model & mass share & mass share & postings & mass \\
+\midrule
+BM25       & 3.9\% & 32.0\% & 0.2\%  & 0.05\% \\
+DeepImpact & 2.1\% & 25.9\% & 4.7\%  & 0.7\%  \\
+SPLADE-v3  & 0.6\% & 17.0\% & 23.6\% & 3.5\%  \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{p1-floor.pdf}
+\caption{Left: cumulative distribution of posting weights relative to each model's global maximum. Right: share of
+  postings (solid) and of weight mass (dashed) below a threshold. SPLADE's floor holds many postings but little score.}
+\label{fig:floor}
+\end{figure}
+
+\paragraph{Upper bounds are loose in learned models.}
+Across Dev query terms, the median ratio of a list's maximum to its median weight is 1.6 for BM25, 3.0 for
+DeepImpact and 6.3 for SPLADE. MaxScore therefore has less room to skip (\cref{fig:ubtight}). To see how much could be
+skipped at best, I gave MaxScore the true 10th score as its threshold from the start. The median share of postings in
+lists it could then skip is 97.2\% for BM25 and 96.2\% for DeepImpact, but only 81.6\% for SPLADE. One SPLADE query in
+ten has a share of 65.9\% or less, and the lowest is 34.1\%. SPLADE queries are also long (24.5 terms), and 79\% of their
+term occurrences hit lists with $10^5$--$10^6$ postings. Even with a perfect threshold, about 1.9 million postings per
+query are left to decode.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.83\textwidth]{p1-ub-tightness.pdf}
+\caption{Upper-bound tightness: the 10th-best score divided by the sum of the query terms' upper bounds (higher is
+  tighter). Both learned models have looser bounds than BM25.}
+\label{fig:ubtight}
+\end{figure}
+
+\paragraph{What this means for the next sections.}
+Quantization should be judged against the native 8-bit (DeepImpact) and 14.3-bit (SPLADE) grids. A 4-bit
+codebook should spend its levels on the weights that carry most of the score instead of on the floor. Clipping is worth
+testing because a few outlier postings set each upper bound.
+
+% ======================================================================
+\section{Impact Quantization}
+\label{sec:quant}
+
+\paragraph{Codebooks.}
+Each configuration maps every positive impact to one of $2^b$ strictly positive levels, for
+$b\in\{3,4,5,6,8\}$. I compare 110 configurations per model in five families:
+\begin{itemize}
+  \item \textbf{Linear:} uniform levels up to the maximum. In some variants, weights below a low percentile $q$ are raised
+        to that value first (a floor clamp).
+  \item \textbf{Logarithmic:} geometric levels with a floor clamp, tested at several values of $q$.
+  \item \textbf{Weighted 1-D $k$-means:} Lloyd fits in which each value counts with weight $w^p$, $p\in\{0,1,2\}$.
+        Setting $p=0$ gives plain Lloyd-Max. With $p\ge1$, more levels go to the high impacts that decide rankings.
+  \item \textbf{Equal-mass quantiles:} a control that I expected to waste levels on the floor.
+  \item \textbf{Per-term variants} of linear, $k$-means and quantiles: each term with enough postings
+        ($\mathit{df}_t \ge 256\cdot 2^b$) gets its own $2^b$-level codebook, and the rest share a global one. This costs
+        very little space. For SPLADE, 16 levels $\times$ 28,638 terms in \texttt{f32} come to under 2~MB.
+\end{itemize}
+Within each family, the free parameter ($q$ or $p$) is chosen on Train-tune only.
+
+\subsection{A problem with \texttt{trec\_eval} tie-breaking}
+
+In my first sweep, plain linear quantization appeared to beat the native grid on DeepImpact. This turned out to be an
+artifact of tied scores. With a 4-bit global linear codebook on DeepImpact, the first relevant document shares its score
+with another retrieved document in 39\% of Dev topics, compared with 7\% for the native grid. \texttt{trec\_eval} orders
+tied documents by descending docno, and MS MARCO's passage ids follow the query split. Dev Small's relevant passages have
+a median id of 7.43M and Train's have 3.43M. Ties therefore tend to move relevant passages up on Dev and down on Train.
+
+With tie-aware scoring, the same codebook falls from 0.3299 to 0.3173 Dev MRR@10, which is 0.009 below the native grid
+($p=0.0001$). I withdrew three early conclusions, repeated the codebook selection with tie-aware Train metrics, and use
+tie-aware metrics everywhere after this point. SPLADE is barely affected. Ties reach only 1.3\% of Dev topics at 4 bits
+and 3.3\% at 3 bits, and move Dev MRR@10 by less than 0.0004.
+
+\subsection{Results}
+
+\begin{table}[t]
+\centering
+\caption{Train-selected 4-bit codebooks: Dev Overlap@10 against the unquantized model / tie-aware Dev MRR@10. The
+  parameter in brackets was chosen on Train. Bold marks the best value in each column. From here on BM25 uses $k_1{=}0.9$, $b{=}0.4$, so its native MRR@10 differs from \cref{tab:gate0}.}
+\label{tab:quant4}
+\small
+\begin{tabular}{lccc}
+\toprule
+Codebook (4 bits) & BM25 & DeepImpact & SPLADE-v3 \\
+\midrule
+quantile (control)          & 0.717 / 0.1727 & 0.610 / 0.2796 & 0.711 / 0.3594 \\
+quantile, per term          & 0.754 / 0.1812 & 0.664 / 0.2880 & 0.767 / 0.3719 \\
+linear                      & 0.748 / 0.1743 & 0.835 / 0.3173 & 0.902 / 0.3955 \\
+linear + floor [$q$]        & 0.768 / 0.1761 & 0.836 / 0.3185 & 0.901 / 0.3968 \\
+log + floor [$q$]           & 0.824 / 0.1804 & 0.804 / 0.3181 & 0.851 / 0.3907 \\
+global $k$-means [$p$]      & 0.852 / 0.1802 & 0.813 / 0.3153 & 0.908 / 0.3976 \\
+linear, per term            & 0.881 / 0.1810 & \best{0.883} / 0.3197 & 0.917 / 0.3987 \\
+$k$-means $w^2$, per term   & \best{0.905} / \best{0.1823} & 0.858 / \best{0.3205} & \best{0.924} / \best{0.3996} \\
+\midrule
+native grid (MRR@10)        & 0.1834 & 0.3264 & 0.4027 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{p2-overlap-vs-bits.pdf}
+\caption{Dev Overlap@10 against the unquantized model versus bits per impact, for the configuration of each family
+  selected on Train.}
+\label{fig:overlapbits}
+\end{figure}
+
+\paragraph{Which 4-bit codebook is best.}
+Per-term $k$-means weighted by $w^2$ has the best or tied-best Dev MRR@10 at 4 bits on every model
+(\cref{tab:quant4}). It also has the best Overlap@10 on BM25 and SPLADE, while on DeepImpact per-term linear does better
+(\cref{fig:overlapbits}). Compared with the native grid, it loses 0.0010 Dev MRR@10 on BM25 ($p=0.25$), 0.0058 on
+DeepImpact ($p=0.0006$) and 0.0031 on SPLADE ($p=0.050$). Compared with plain linear quantization, it gains 0.0080
+on BM25 ($p=0.0001$), 0.0032 on DeepImpact ($p=0.098$) and 0.0041 on SPLADE ($p=0.034$). I ran 153 such tests
+in this part, and the $p$-values are not corrected for that.
+
+\paragraph{Why it does well.}
+Giving each term its own codebook helps more than the exact shape of the codebook. Per-term linear is close to per-term
+$k$-means everywhere, and on DeepImpact the two tie (MRR@10 0.3197 vs.\ 0.3205).
+
+The $w^p$ weighting matters most on SPLADE, which has the heaviest floor. Global $k$-means with $p=0,1,2$ reaches
+Overlap@10 0.870, 0.895 and 0.908, and the per-term versions reach 0.885, 0.909 and 0.924. The unweighted fit spends too
+many levels on the floor and leaves too few for the high impacts. Log codes have the same problem when they are not
+clamped. On SPLADE at 4 bits, Overlap@10 is 0.577 with no floor clamp and 0.851 with the clamp at the 25th percentile.
+
+Lower reconstruction error does not always mean better rankings. On DeepImpact, global $k$-means has lower weighted
+RMSE than linear (4.46 vs.\ 4.64) but agrees less with the unquantized top 10, because DeepImpact's native values
+already sit on a linear integer grid.
+
+\begin{table}[t]
+\centering
+\caption{The native grid against the 4-bit codebook with the best Train MRR@10 (exact serialized size, 128-posting blocks).
+  That codebook is per-term $w^2$ $k$-means on BM25 and SPLADE. On DeepImpact it is per-term linear, which is ahead of
+  $k$-means on Train by only 0.00003.}
+\label{tab:native}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+ & Native grid & \multicolumn{2}{c}{Bits / posting} & & docID share & Dev MRR@10 \\
+\cmidrule(lr){3-4}
+Model & (impact bits) & native & 4-bit & Saving & at 4 bits & native $\to$ 4-bit \\
+\midrule
+BM25           & 22 & 34.99 & 16.57 & 2.11$\times$ & 64\% & 0.1834 $\to$ 0.1823 \\
+DeepImpact     &  8 & 18.42 & 14.46 & 1.27$\times$ & 58\% & 0.3264 $\to$ 0.3197 \\
+SPLADE-v3      & 15 & 25.00 & 14.01 & 1.78$\times$ & 67\% & 0.4027 $\to$ 0.3996 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{DocIDs now take most of the space.}
+\Cref{tab:native} shows that 4-bit impacts shrink the BM25 and SPLADE indexes by about 2$\times$. DeepImpact starts at 8
+bits and shrinks by 1.27$\times$. At 4 bits, docIDs account for 58--67\% of the index. Going from 4 to 3 bits saves only
+about one bit per posting (6--7\% of the index) and lowers Overlap@10 on every model. Larger savings have to come from
+docIDs or from removing postings, which is the subject of \cref{sec:prune}.
+
+% ======================================================================
+\section{MaxScore and Postings Clipping}
+\label{sec:index}
+
+\paragraph{Checking exactness.}
+I implemented MaxScore from scratch on the serialized index with three term orders: by upper bound (\arm{ub}), by
+decreasing list length (\arm{df}), and by upper bound with list length as tie-break (\arm{ubdf}). The order for each
+model was chosen on Train, which picked \arm{ubdf} for the learned models and \arm{df} for BM25. I compared MaxScore
+with exhaustive search on 1,733,360 query checks, and it returned exactly the same top-$k$ every time. The checks cover
+all three orders, $k\in\{10,1000\}$, three block sizes, fixed and adaptive code widths, and clipped indexes, on Dev, DL
+and a Train pilot. The size of the serialized files also matches the space accounting of \cref{sec:quant} byte for byte.
+
+\paragraph{Space.}
+With 128-posting blocks, the 4-bit per-term $w^2$ $k$-means index takes 14.46 (DeepImpact), 14.01 (SPLADE) and 16.57
+(BM25) bits per posting. Blocks of 256 postings save only 0.06--0.08 bits, while blocks of 64 cost 0.30--0.33 more. I
+also tried adaptive widths, where each block's impacts are packed at the width of its largest code. This helps linear
+codebooks, whose blocks often leave the top codes unused. For example, global linear at 4 bits on DeepImpact drops from
+14.44 to 13.59 bits. On $k$-means codebooks it costs an extra 0.05--0.10 bits.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{p3-maxscore-latency.pdf}
+\caption{Plain single-thread MaxScore latency by codebook (log scale). Per-term $k$-means codebooks are
+  faster than linear ones on every model, and on the learned models they get faster with fewer bits.}
+\label{fig:mslat}
+\end{figure}
+
+\paragraph{The codebook affects query speed.}
+At the same bit width, per-term $k$-means indexes run MaxScore much faster than per-term linear ones
+(\cref{fig:mslat}). On DeepImpact at $k=10$ the speedup is 2.5$\times$, 2.2$\times$ and 1.9$\times$ at 3, 4 and 5 bits
+(for example 2.29 vs.\ 5.08~ms at 4 bits). At 4 bits it is 1.25$\times$ on SPLADE and 1.3$\times$ on BM25. The $k$-means
+indexes also get faster with fewer bits (2.72, 2.29 and 2.00~ms at 5, 4 and 3 bits on DeepImpact), while the linear ones
+barely change.
+
+The amount of work MaxScore does shows the same difference. On DeepImpact at 4 bits, $k$-means scores 177k candidates
+per query against 398k for linear, and decodes 0.45M postings against 0.90M, although $\cost$ is 3.98M for both. A
+likely explanation, which I have not tested, is that the top level of a $k$-means codebook is a weighted average that
+lies below the term's true maximum. That would make the upper bounds tighter relative to typical scores.
+
+\paragraph{Term order.}
+Order matters most for SPLADE, where \arm{ubdf} is 1.7$\times$ faster than \arm{df} at $k=10$ (27.6 vs.\ 47.0~ms). On
+DeepImpact, \arm{df} and \arm{ubdf} are within 2\% of each other and \arm{ub} is 15\% slower. On BM25 all three
+orders are within about 4\%.
+
+\paragraph{Clipping after quantization (exact scores).}
+I follow the rule of \citet{mackenzie2022clipping}. Only lists longer than 256 postings are clipped, and at most 1/64 of
+a list's postings get an entry in the high list. The two parts add up to the original quantized weight, so ranking scores
+do not change, and I verified this with 0 mismatches. \Cref{tab:clip} gives the speedups.
+
+On DeepImpact, clipping makes linear codebooks 3.5--3.9$\times$ faster at $k=10$. On the native 8-bit grid, latency drops
+from 5.43 to 1.57~ms. Mackenzie et al.\ report a similar drop, from 8.1 to 1.6~ms, in PISA \citep{mallia2019pisa} on different hardware. The
+gain on $k$-means codebooks is smaller (1.85$\times$) because they already prune well.
+
+On SPLADE, clipping doubles the number of lists open per query (24.5 $\to$ 49.0). With \arm{ubdf} order it gains
+1.2--1.4$\times$ at $k=10$ and nothing at $k=1000$ (0.95--1.05$\times$). The original recipe orders lists by decreasing
+length and uses threshold priming, which starts the search from a score that at least $k$ documents are already known to
+reach. On SPLADE this recipe is slower than plain \arm{ubdf} MaxScore (0.67--0.89$\times$), in the same direction as the
+result of \citet{mallia2024bmp}. In my tests, clipping helped SPLADE only with \arm{ubdf} order at $k=10$.
+
+\begin{table}[t]
+\centering
+\caption{Clipping after quantization: single-thread speedup (unclipped / clipped mean latency) within one timing session.
+  ``Primed \arm{df}'' is the original recipe (decreasing list length with threshold priming), measured against the best unclipped order (\arm{ubdf}).}
+\label{tab:clip}
+\small
+\begin{tabular}{llcccc}
+\toprule
+ & & \multicolumn{2}{c}{$k=10$} & \multicolumn{2}{c}{$k=1000$} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Model & Base codebook & \arm{ubdf} & primed \arm{df} & \arm{ubdf} & primed \arm{df} \\
+\midrule
+DeepImpact & native 8-bit grid       & 3.46$\times$ & 3.46$\times$ & 2.38$\times$ & 2.53$\times$ \\
+DeepImpact & linear per term, 4 bits & 3.90$\times$ & 3.90$\times$ & 2.40$\times$ & 2.45$\times$ \\
+DeepImpact & $k$-means per term, 4 bits & 1.85$\times$ & 1.73$\times$ & 1.47$\times$ & 1.51$\times$ \\
+\midrule
+SPLADE-v3  & linear, 8 bits          & 1.42$\times$ & 0.89$\times$ & 1.03$\times$ & 0.74$\times$ \\
+SPLADE-v3  & linear per term, 4 bits & 1.44$\times$ & 0.89$\times$ & 1.05$\times$ & 0.74$\times$ \\
+SPLADE-v3  & $k$-means per term, 4 bits & 1.18$\times$ & 0.72$\times$ & 0.95$\times$ & 0.67$\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Clipping before quantization (exception coding).}
+Here I clip first, then quantize the capped list at 3 or 4 bits over its narrower range and store the high residuals
+at 8 bits. The goal is to save space, and scores are no longer exact. With at most 1/64 of postings in the high lists,
+the extra storage is 0.348 bits per posting on DeepImpact and 0.377 on SPLADE. The results are mixed:
+\begin{itemize}
+  \item \textbf{DeepImpact.} Every index of this kind is 1.4--3.4$\times$ faster than the plain index it is paired
+        with. The 4-bit $k$-means version reaches Dev MRR@10 0.3256, within 0.001 of the native grid (0.3264), at 20\%
+        less space.
+  \item \textbf{SPLADE.} For 4-bit linear, Overlap@10 rises from 0.917 to 0.950. This is close to plain 5-bit
+        (0.954) at 0.63 bits per posting less, and it is 1.37$\times$ faster at $k=10$. There is no speedup at $k=1000$.
+\end{itemize}
+Most of the quality differences are not significant. Of the 75 tests in this section, seven survive Holm correction.
+Five of them only show that plain 4-bit codebooks score below 8-bit linear ones. One is a gain for exception coding (DeepImpact linear 3-bit with exceptions over plain 3-bit, $+0.0076$), and one is
+a loss (DeepImpact linear 4-bit with exceptions against plain linear 5-bit, $-0.0050$).
+
+% ======================================================================
+\section{Cost-Aware Static Pruning}
+\label{sec:prune}
+
+\subsection{Idea and design}
+
+Suppose query terms follow a distribution with $p_t = P(t\in q)$. Removing a posting $(t,d)$ makes the index one posting
+smaller and lowers the expected query cost $E[\mathrm{Cost}] = \sum_t p_t|I_t|$ by $p_t$. If the loss is measured by
+the posting's weight $w$, the best way to reach a cost target is to remove the postings with the smallest $w/p_t$ first
+(this is the fractional knapsack solution). I call this cost-aware method \arm{a1}. Ordinary impact-first pruning
+(\arm{a0}) removes the smallest $w$ first and so loses the least total weight. I estimate $p_t$ on the 44,966
+Train-pt queries with add-one smoothing, $\ptil = (n_t+1)/(N+1)$, and do not tune it.
+
+\paragraph{Design.}
+\Cref{tab:arms} lists the pruning methods, which I call arms. Every arm except \arm{a0c} keeps the same
+$\rho\in\{75,50,30,20,10\}$ percent of the postings. I prune the raw weights and then refit the 4-bit per-term $k$-means
+codebook on what is left. In two ablations I instead keep the codebook of the unpruned index, or prune after quantizing.
+
+\begin{table}[!htb]
+\centering
+\caption{Pruning arms. Each arm removes the postings with the lowest priority first. $P$ is the total number of postings in the
+  index. Ties are broken by a hash of (term, docID), so that passage-id order cannot bias Dev against Train.}
+\label{tab:arms}
+\small
+\begin{tabularx}{\textwidth}{llX}
+\toprule
+Arm & Priority & Role \\
+\midrule
+\arm{a0}   & $w$             & global impact-first: the size-oriented baseline \\
+\arm{a1}   & $w/\ptil$       & cost-aware pruning \\
+\arm{a0c}  & $w$             & \arm{a0} cut deeper, until its Train expected cost equals \arm{a1}'s at the same budget (the main comparison) \\
+\arm{df}   & $w\cdot P/\mathit{df}_t$ & the \arm{a1} shape without a query log ($\ptil$ replaced by $\mathit{df}_t/P$) \\
+\arm{a0p5} & $w/\sqrt{\ptil}$ & halfway between \arm{a0} and \arm{a1} \\
+\arm{am1}  & $w\cdot\ptil$   & size pruning that spares popular query terms, similar in direction to \citet{chen2013infotheoretic} \\
+\arm{qw}   & $w\cdot\bar{q}_t$ & SPLADE only: weight times the term's mean Train query weight \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+At the same posting count, \arm{a1} has an advantage on cost and \arm{a0} on retained weight, simply because of how they
+are defined. The main comparison is therefore between \arm{a1} and \arm{a0c}, which is impact-first pruning cut down to
+the same expected Train cost. There are 26 primary tests, all on Dev and covering both models. They compare \arm{a1}
+with \arm{a0c} at $\rho\in\{50,30,20\}$, with \arm{a0} at every $\rho$, and with \arm{df} at every $\rho$. All arms, budgets
+and tests were fixed before any Dev or DL query was run.
+
+\subsection{Results}
+
+\paragraph{Cost-aware pruning loses every primary test.}
+\Cref{tab:quality} shows Dev quality. In all 26 primary tests, \arm{a1} is significantly worse than the arm it is
+compared with (Holm $p=0.0026$, the smallest value 10,000 permutations allow). At matched expected cost, \arm{a1} loses
+0.030--0.034 Dev MRR@10 to \arm{a0c} on DeepImpact and 0.021--0.030 on SPLADE, even though \arm{a0c} keeps only 8--19\% as
+many postings. It also loses 10 of 10 tests to \arm{df}, which uses the list length $\mathit{df}_t$ in place of the query log (not to be confused
+with the \arm{df} term order of \cref{sec:index}), so the query
+log gave no benefit here. All DL19 and DL20 differences point the same way, though fewer are significant with only 43 and
+54 queries.
+
+\begin{table}[t]
+\centering
+\caption{Tie-aware Dev MRR@10 after pruning (4-bit codebook refit after pruning). Unpruned: DeepImpact 0.3205, SPLADE-v3 0.3996.
+  Parentheses: Dev queries left with no results (every query-term list emptied), when more than 100.
+  Bold marks the best arm in each column, and -- means not run.}
+\label{tab:quality}
+\small
+\begin{tabular}{lccccc@{\hspace{14pt}}ccccc}
+\toprule
+ & \multicolumn{5}{c}{DeepImpact, $\rho$ =} & \multicolumn{5}{c}{SPLADE-v3, $\rho$ =} \\
+\cmidrule(lr){2-6}\cmidrule(lr){7-11}
+Arm & 75 & 50 & 30 & 20 & 10 & 75 & 50 & 30 & 20 & 10 \\
+\midrule
+\arm{a0}   & .3115 & \best{.3039} & \best{.2851} & \best{.2595} & \best{.2045} & \best{.4004} & \best{.3969} & \best{.3918} & \best{.3803} & \best{.3532} \\
+\arm{a0c}  & --    & .1665 & .1277 & .1145 & --    & --    & .3505 & .2685 & .2055 & --    \\
+\arm{a1}   & .2463 & .1325 & .0942 & .0847 & .0789 & .3802 & .3208 & .2390 & .1843 & .0969 \\
+           &       & (539) & (1872) & (2356) & (2896) & & & & & (371) \\
+\arm{df}   & .3126 & .2810 & .2162 & .1629 & .1014 & .3931 & .3585 & .2982 & .2345 & .1476 \\
+           &       &       &       & (213) & (1537) & & & & & \\
+\arm{a0p5} & .2626 & .1813 & .1282 & .1145 & .0965 & .3971 & .3706 & .3103 & .2575 & .1736 \\
+           &       &       & (283) & (613) & (1263) & & & & & \\
+\arm{am1}  & \best{.3202} & .1634 & .0516 & .0212 & .0026 & .3878 & .3444 & .2644 & .1910 & .0919 \\
+           &       &       &       & (114) & (299) & & & & & \\
+\arm{qw}   & \multicolumn{5}{c}{(SPLADE only)} & -- & .3944 & -- & .3630 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Why it fails.}
+The factor $1/\ptil$ penalizes popular query terms so strongly that even their high-impact postings are removed before
+the moderate postings of rare terms. The pruning does not thin all lists evenly. It empties the lists that queries
+need. At $\rho=50$ on SPLADE, 6,955 of the 6,980 Dev queries lose the entire list of at least one query term. On
+DeepImpact this happens to 6,233 queries already at $\rho=75$. With \arm{a0}, no Dev query on SPLADE loses a list until
+$\rho=10$. On DeepImpact, \arm{a1} also leaves some queries with nothing to return: at $\rho=10$, 2,896 Dev queries have
+no results at all.
+
+\paragraph{The cost model itself works.}
+The expected costs on Dev and on held-out Train agree to within 0.006 of the unpruned cost for every arm and budget, so
+$\ptil$ is not overfitted. At the same posting count, \arm{a1} does cut $\cost$ far more than \arm{a0}
+(\cref{tab:rho50}), and latency follows cost closely. The method reduces query work as intended, but it does so by
+removing postings that the ranking needs.
+
+\begin{table}[t]
+\centering
+\caption{Cost, size, latency and quality at $\rho=50$: mean Dev $\cost$ relative to unpruned, serialized size, single-thread MaxScore latency
+  at $k=10$ (DeepImpact: all Dev queries; SPLADE: 1,000-query subset) and tie-aware Dev MRR@10.}
+\label{tab:rho50}
+\small
+\begin{tabular}{lcccc@{\hspace{14pt}}cccc}
+\toprule
+ & \multicolumn{4}{c}{DeepImpact} & \multicolumn{4}{c}{SPLADE-v3} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Arm & cost & MiB & ms & MRR@10 & cost & MiB & ms & MRR@10 \\
+\midrule
+unpruned   & 1.000  & 1082.9 & 2.248 & .3205 & 1.000  & 2506.8 & 27.41 & .3996 \\
+\arm{a0}   & 0.1068 & 715.1  & 1.061 & .3039 & 0.5512 & 1332.9 & 16.58 & .3969 \\
+\arm{a0c}  & 0.0029 & 226.8  & 0.068 & .1665 & 0.0805 & 300.5  & 4.43  & .3505 \\
+\arm{a1}   & 0.0021 & 597.9  & 0.041 & .1325 & 0.0787 & 1386.7 & 3.91  & .3208 \\
+\arm{df}   & 0.0467 & 741.0  & 0.700 & .2810 & 0.1546 & 1396.2 & 8.21  & .3585 \\
+\arm{am1}  & 0.9980 & 590.8  & 3.496 & .1634 & 0.8985 & 1199.3 & 25.72 & .3444 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{p4-pareto.pdf}
+\caption{Quality against mean Dev query cost $\cost$ (top) and against single-thread MaxScore latency at $k=10$
+  (bottom). Impact-first pruning (\arm{a0}, extended by \arm{a0c}) forms the upper envelope at usable quality.
+  \arm{am1} makes DeepImpact slower than the unpruned index.}
+\label{fig:pareto}
+\end{figure}
+
+\paragraph{Impact-first pruning is the best trade-off.}
+At matched expected cost, the impact-first index (\arm{a0c}) is 2.05--9.92$\times$ smaller in bytes than \arm{a1} and
+0.021--0.034 MRR@10 better. It is 1.13--3.52$\times$ slower at $k=10$, but its latencies there are only 0.025--4.4~ms. On
+SPLADE, \arm{a0} at $\rho=30$ keeps Dev MRR@10 within 0.008 of the unpruned index at 33\% of the bytes and 0.42$\times$
+the $k=10$ latency (\cref{fig:pareto}). DeepImpact loses quality faster: \arm{a0} loses 0.009 at $\rho=75$ and 0.116 at
+$\rho=10$.
+
+\paragraph{The same number of postings can take different space.}
+DocID gaps depend on which postings are kept. At $\rho=50$, DeepImpact \arm{a1} is 16\% smaller than \arm{a0} at the same
+posting count, while SPLADE \arm{a1} is 4\% larger. Bits per retained posting also rise as lists get shorter, mostly
+because docID gaps get wider. For SPLADE \arm{a0} they go from 14.01 unpruned to 17.35 at $\rho=10$. DeepImpact also has
+fixed metadata for its 3.5M terms, which is spread over fewer postings.
+
+\paragraph{Keeping popular terms slows MaxScore down.}
+The arm \arm{am1} ($w\cdot\ptil$) does the opposite of \arm{a1} and protects popular query terms. On DeepImpact at
+$\rho=75$ it loses almost nothing (0.3202 vs.\ 0.3205), because it first removes postings of terms that no Train query
+uses. At smaller budgets its quality collapses, and DeepImpact queries become slower than on the unpruned index. At
+$\rho=10$ and $k=10$ they take 3.8$\times$ as long (9.12 vs.\ 2.37~ms in the same session). The cost $\cost$ falls by only 13\%, but MaxScore
+scores 7.2$\times$ as many candidates per query (1.28M vs.\ 177k). The postings that \arm{am1} removes first are the
+high-impact postings of rarely queried terms, which normally let MaxScore raise its threshold early. Without them, more
+of the long, low-impact lists of frequent terms stay essential.
+
+\paragraph{Pipeline order and query-log coverage.}
+The order of the pipeline steps has a small effect. Refitting the codebook after pruning changes Dev MRR@10 by at most
+0.0074. Pruning after quantization instead of before changes the kept set by a Jaccard distance of only 0.03--0.07,
+except for SPLADE \arm{a1} (0.15--0.17). That is also the only case with a large quality effect ($-0.014$ to $-0.016$).
+
+The Train log covers DeepImpact's query vocabulary poorly. On Dev, 8.8\% of its query-term occurrences never appear in
+Train-pt, and $\ptil$ barely correlates with $\mathit{df}_t$ (Spearman 0.17, against 0.90 on SPLADE). This explains why
+\arm{df} behaves much more like \arm{a1} on SPLADE than on DeepImpact.
+
+% ======================================================================
+\section{Limitations}
+\label{sec:limits}
+
+\begin{itemize}
+  \item \textbf{Laptop timings.} All timings come from a thin laptop (15-inch MacBook Pro, i9-8950HK) that slows down
+        under sustained load. The protocol in \cref{sec:setup} reduces this problem but does not remove it. Four of the 24
+        latency attempts for pruning and several of the sessions in \cref{sec:index} drifted by more than 3\% and were
+        rejected. The rejected sessions show short slow bursts in one anchor pass, while the timed configurations stayed
+        within a few percent across attempts. The absolute milliseconds are specific to this machine. The ratios within a
+        session and the analytical cost $\cost$ should carry over better.
+  \item \textbf{Query subset.} SPLADE latency uses a fixed 1,000-query Dev subset to save run time. Quality uses all 6,980
+        queries.
+  \item \textbf{Small DL sets.} TREC DL has 43 and 54 judged queries, so a non-significant DL difference is not
+        evidence of equal quality.
+  \item \textbf{Uncorrected quantization tests.} The $p$-values in \cref{sec:quant} are uncorrected. Of those 153 tests,
+        about 7--8 would reach $p<0.05$ by chance.
+  \item \textbf{Untested explanation.} My explanation for why $k$-means codebooks speed up MaxScore (a top level below the
+        true maximum) is a hypothesis. Testing it needs a control codebook whose top level is fixed at the maximum.
+  \item \textbf{One corpus and one query log.} All results are on MS MARCO v1. I did not test transfer to another
+        domain (such as NQ in BEIR \citep{thakur2021beir}) or to a larger collection (such as MS MARCO v2).
+\end{itemize}
+
+% ======================================================================
+\clearpage
+\section{Conclusions}
+\label{sec:conclusion}
+
+The answers to the four questions from the introduction, for this corpus and engine, are:
+\begin{enumerate}
+  \item \textbf{Diagnostics.} SPLADE-v3's public vectors are a 14.3-bit log1p(fp16) code and DeepImpact's are 8-bit
+        integers, so savings should be measured against those and not against 32-bit floats. SPLADE also has many
+        low-weight expansion postings, and MaxScore can skip the least work on it.
+  \item \textbf{Quantization.} Four bits are enough if each term has its own codebook and the fit favors high impacts.
+        Per-term $w^2$ $k$-means stays within 0.001--0.006 MRR@10 of the native grid at 14.0--16.6 bits per posting. Most
+        of the remaining space is docIDs.
+  \item \textbf{Index and clipping.} The codebook affects speed. At the same bit width, $k$-means codebooks make MaxScore
+        up to 2.5$\times$ faster than linear ones. Clipping speeds up DeepImpact by up to 3.9$\times$ but does little for
+        SPLADE, where a good term order (\arm{ubdf}) matters more.
+  \item \textbf{Static pruning.} Pruning by $w/p_t$ lowers the expected query cost as designed, but it empties lists that
+        queries need. It loses to impact-first pruning at the same cost and at the same number of postings, and the query
+        log does no better than list length alone. Impact-first pruning gave the best balance of size, speed and quality.
+\end{enumerate}
+
+\paragraph{Future work.}
+A next version of the cost model could limit the damage to any one term, for example by never emptying a list. Other
+directions are document-centric pruning \citep{lassance2023pruning}, the control experiment for the $k$-means speedup,
+reordering docIDs to make them cheaper to store, and the out-of-domain and larger-scale tests listed above.
+
+\paragraph{Reproducibility.}
+The code, specifications, result write-ups, every metric in the tables and the per-query inputs to every
+significance test are in the project repository. The files \texttt{results/phase1.md} to \texttt{results/phase4.md} match
+\cref{sec:diag,sec:quant,sec:index,sec:prune} in order. Datasets and built indexes are not committed. Every experiment
+records its exact command line and build information.
+
+{\small
+\setlength{\bibsep}{3pt}
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+}
+
+\end{document}
