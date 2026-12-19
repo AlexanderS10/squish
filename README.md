@@ -54,9 +54,8 @@ scripts/    data download, query encoding, experiment drivers, statistics and pl
 results/    small tracked result tables and figures
 ```
 
-These folders are git-ignored and are rebuilt by the scripts: `data/`, `indexes/`, `runs/`, `artifacts/`, `logs/`.
-Code comments that cite "spec §N" point to the design specs, which are kept in the git history
-(commits `79227f6`, `ac5cf63`, `f194759`, `3187d59`).
+The datasets, indexes and raw run files are not included (they take about 350 GB). The scripts download and rebuild
+them into `data/`, `indexes/`, `runs/`, `artifacts/` and `logs/`.
 
 ## Requirements
 
@@ -68,13 +67,20 @@ Code comments that cite "spec §N" point to the design specs, which are kept in 
 
 ## Building and running
 
+### Quick check (no data needed)
+
 ```sh
 cargo build --release -p cli      # builds target/release/lsr
-cargo test                        # unit and equivalence tests
+cargo test                        # unit and equivalence tests on small built-in toy indexes
 target/release/lsr --help
+.venv/bin/python -I scripts/tests/test_phase4.py   # script tests on toy fixtures
 ```
 
-Always run experiments with release builds. The rough order is:
+### Full reproduction
+
+This needs the full datasets, about 350 GB of free disk, and several days of compute on a laptop. Always run
+experiments with release builds. Each driver script lists its stages and options in the comment at its top.
+The rough order is:
 
 1. `scripts/download_data.sh all` downloads and checks every dataset (see Data below).
 2. `scripts/gate0.sh` builds the raw indexes and checks that exhaustive search reproduces the published scores.
